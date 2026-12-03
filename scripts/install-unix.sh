@@ -8,24 +8,69 @@ PAYLOAD_JS="$REPO_ROOT/dist/theme_payload.js"
 BUILD_PY="$REPO_ROOT/scripts/build_payload.py"
 PID_FILE="$REPO_ROOT/daemon.pid"
 LOG_FILE="$REPO_ROOT/daemon.log"
+CFG_FILE="$REPO_ROOT/theme_config.json"
 
 SERVICE_LABEL="io.antigravity.custom-theme"
 SYSTEMD_UNIT="antigravity-custom-theme.service"
 
+find_brew() {
+    if command -v brew >/dev/null 2>&1; then
+        command -v brew
+    elif [ -x "/opt/homebrew/bin/brew" ]; then
+        printf '%s\n' "/opt/homebrew/bin/brew"
+    elif [ -x "/usr/local/bin/brew" ]; then
+        printf '%s\n' "/usr/local/bin/brew"
+    fi
+}
+
 find_node() {
-    if ! command -v node >/dev/null 2>&1; then
-        echo "[install-unix] Error: Node.js not found in PATH. Install Node.js >= 22." >&2
-        exit 1
+    local candidates=()
+    if command -v node >/dev/null 2>&1; then
+        candidates+=("$(command -v node)")
     fi
-    local node_bin
-    node_bin="$(command -v node)"
-    local major
-    major="$("$node_bin" -p "process.versions.node.split('.')[0]")"
-    if [ "$major" -lt 22 ]; then
-        echo "[install-unix] Error: Node.js >= 22 is required (found v$major at $node_bin)." >&2
-        exit 1
+    candidates+=(
+        "/opt/homebrew/bin/node"
+        "/usr/local/bin/node"
+        "$HOME/.volta/bin/node"
+        "$HOME/.local/share/fnm/aliases/default/bin/node"
+    )
+    if [ -d "$HOME/.nvm/versions/node" ]; then
+        while IFS= read -r nvm_node; do
+            candidates+=("$nvm_node")
+        done < <(ls -1 "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -r || true)
     fi
-    printf '%s\n' "$node_bin"
+
+    local cand major
+    for cand in "${candidates[@]}"; do
+        if [ -n "$cand" ] && [ -x "$cand" ]; then
+            major="$("$cand" -p "process.versions.node.split('.')[0]" 2>/dev/null || echo 0)"
+            if [ "$major" -ge 22 ] 2>/dev/null; then
+                printf '%s\n' "$cand"
+                return 0
+            fi
+        fi
+    done
+
+    if [ "$(uname -s)" = "Darwin" ]; then
+        local brew_bin
+        brew_bin="$(find_brew || true)"
+        if [ -n "$brew_bin" ]; then
+            echo "[install-unix] Node.js >= 22 not found. Installing node via Homebrew..." >&2
+            "$brew_bin" install node >&2
+            for cand in "/opt/homebrew/bin/node" "/usr/local/bin/node" "$(command -v node 2>/dev/null || true)"; do
+                if [ -n "$cand" ] && [ -x "$cand" ]; then
+                    major="$("$cand" -p "process.versions.node.split('.')[0]" 2>/dev/null || echo 0)"
+                    if [ "$major" -ge 22 ] 2>/dev/null; then
+                        printf '%s\n' "$cand"
+                        return 0
+                    fi
+                fi
+            done
+        fi
+    fi
+
+    echo "[install-unix] Error: Node.js >= 22 is required. Install from https://nodejs.org or 'brew install node'." >&2
+    exit 1
 }
 
 ensure_payload() {
@@ -56,6 +101,115 @@ stop_existing_pid() {
         fi
         rm -f "$PID_FILE"
     fi
+}
+
+ensure_intro_sfx_config() {
+    local node_bin="$1"
+    "$node_bin" - "$CFG_FILE" <<'NODE_EOF'
+const fs = require('fs');
+const cfgPath = process.argv[2];
+let cfg = {};
+if (fs.existsSync(cfgPath)) {
+    try {
+        cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    } catch (_) {
+        cfg = {};
+    }
+}
+if (!cfg.themeName) cfg.themeName = 'Tawa Winter Live';
+if (cfg.wpEnabled === undefined) cfg.wpEnabled = true;
+cfg.bootMode = 'interactive';
+cfg.bootSound = true;
+cfg.uiSoundEnabled = true;
+if (!cfg.operatorName || cfg.operatorName === 'DTRONG') {
+    cfg.operatorName = (process.env.USER || 'OPERATOR').toUpperCase();
+}
+if (!cfg.operatorUid) cfg.operatorUid = '0042';
+fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
+NODE_EOF
+    echo "[install-unix] Configured Boot Intro (interactive) + SFX Music (ON)"
+}
+
+find_antigravity_app_macos() {
+    if [ -d "/Applications/Antigravity.app" ]; then
+        printf '%s\n' "/Applications/Antigravity.app"
+    elif [ -d "$HOME/Applications/Antigravity.app" ]; then
+        printf '%s\n' "$HOME/Applications/Antigravity.app"
+    elif command -v mdfind >/dev/null 2>&1; then
+        mdfind "kMDItemFSName == 'Antigravity.app'" 2>/dev/null | head -n 1 || true
+    fi
+}
+
+install_macos_launcher() {
+    local agy_app="$1"
+    local launcher_app="$HOME/Applications/Antigravity Live.app"
+    local macos_dir="$launcher_app/Contents/MacOS"
+    mkdir -p "$macos_dir"
+
+    cat > "$launcher_app/Contents/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>AntigravityLive</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.antigravity.custom-theme.launcher</string>
+    <key>CFBundleName</key>
+    <string>Antigravity Live</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>LSUIElement</key>
+    <true/>
+</dict>
+</plist>
+EOF
+
+    cat > "$macos_dir/AntigravityLive" <<EOF
+#!/usr/bin/env bash
+APP_PATH="$agy_app"
+if [ ! -d "\$APP_PATH" ]; then
+    APP_PATH="/Applications/Antigravity.app"
+fi
+PORT_A="\$HOME/Library/Application Support/antigravity/DevToolsActivePort"
+PORT_B="\$HOME/Library/Application Support/Antigravity/DevToolsActivePort"
+if pgrep -x "Antigravity" >/dev/null 2>&1 && [ ! -f "\$PORT_A" ] && [ ! -f "\$PORT_B" ]; then
+    osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1 || true
+    sleep 1
+    pkill -x "Antigravity" >/dev/null 2>&1 || true
+    sleep 0.5
+fi
+open -a "\$APP_PATH" --args --remote-debugging-port=0 --remote-allow-origins=*
+EOF
+    chmod +x "$macos_dir/AntigravityLive"
+    xattr -dr com.apple.quarantine "$launcher_app" >/dev/null 2>&1 || true
+    echo "[install-unix] Created Spotlight/Dock launcher with CDP enabled: $launcher_app"
+}
+
+relaunch_macos() {
+    local agy_app="$1"
+    if [ -z "$agy_app" ] || [ ! -d "$agy_app" ]; then
+        echo "[install-unix] Antigravity.app not found in /Applications. Open it with: open -a Antigravity --args --remote-debugging-port=0 --remote-allow-origins=*"
+        return 0
+    fi
+
+    echo "[install-unix] Restarting Antigravity cleanly with CDP enabled..."
+    osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5 6; do
+        if ! pgrep -x "Antigravity" >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.5
+    done
+    if pgrep -x "Antigravity" >/dev/null 2>&1; then
+        pkill -x "Antigravity" >/dev/null 2>&1 || true
+        sleep 0.8
+    fi
+
+    open -a "$agy_app" --args --remote-debugging-port=0 --remote-allow-origins=*
+    echo "[install-unix] Antigravity relaunched! 6-Stage Boot Intro + SFX Music will load automatically."
 }
 
 install_macos() {
@@ -99,6 +253,12 @@ EOF
         launchctl load -w "$plist_path"
         echo "[install-unix] LaunchAgent loaded: $plist_path"
     fi
+
+    local agy_app
+    agy_app="$(find_antigravity_app_macos || true)"
+    if [ -n "$agy_app" ]; then
+        install_macos_launcher "$agy_app"
+    fi
 }
 
 install_linux() {
@@ -135,6 +295,19 @@ EOF
 }
 
 cmd="${1:-install}"
+if [ "$#" -gt 0 ]; then
+    shift
+fi
+
+RELAUNCH=0
+ENABLE_INTRO_SFX=0
+for arg in "$@"; do
+    case "$arg" in
+        --relaunch) RELAUNCH=1 ;;
+        --enable-intro-sfx) ENABLE_INTRO_SFX=1 ;;
+    esac
+done
+
 case "$cmd" in
     --foreground|foreground|run)
         NODE_BIN="$(find_node)"
@@ -166,10 +339,21 @@ case "$cmd" in
         NODE_BIN="$(find_node)"
         ensure_payload
         stop_existing_pid
+        if [ "$ENABLE_INTRO_SFX" -eq 1 ] || [ ! -f "$CFG_FILE" ]; then
+            ensure_intro_sfx_config "$NODE_BIN"
+        fi
         OS_NAME="$(uname -s)"
         case "$OS_NAME" in
-            Darwin) install_macos "$NODE_BIN" ;;
-            Linux)  install_linux "$NODE_BIN" ;;
+            Darwin)
+                install_macos "$NODE_BIN"
+                if [ "$RELAUNCH" -eq 1 ]; then
+                    AGY_APP="$(find_antigravity_app_macos || true)"
+                    relaunch_macos "$AGY_APP"
+                fi
+                ;;
+            Linux)
+                install_linux "$NODE_BIN"
+                ;;
             *)
                 echo "[install-unix] Unsupported OS '$OS_NAME' for auto-start; running in background."
                 nohup "$NODE_BIN" "$DAEMON_JS" >> "$LOG_FILE" 2>&1 &
@@ -177,7 +361,7 @@ case "$cmd" in
         esac
         ;;
     *)
-        echo "Usage: $0 [install|--foreground|stop|status]" >&2
+        echo "Usage: $0 [install [--relaunch] [--enable-intro-sfx]|--foreground|stop|status]" >&2
         exit 2
         ;;
 esac
