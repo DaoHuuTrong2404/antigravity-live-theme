@@ -16,10 +16,43 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-ASSET_KEYS = ("wallpaper", "wallpaperBlink", "sticker", "cornerSvg")
+ASSET_KEYS = (
+    "wallpaper",
+    "wallpaperBlink",
+    "sticker",
+    "cornerSvg",
+    "aiSticker",
+    "composerSticker",
+    "workingSticker",
+    "garlandLeftCorner",
+    "garlandCenter",
+    "garlandRightHat",
+    "garlandTop",
+    "garlandSide",
+)
 PLACEHOLDER = "/*__THEMES_PLACEHOLDER__*/{}"
+SFX_PLACEHOLDER = "/*__UI_SFX_PLACEHOLDER__*/{}"
+UI_SFX_FILES = {
+    "chat-focus": "assets/sfx_chat_focus.mp3",
+    "model-open": "assets/sfx_model_open.mp3",
+    "model-select": "assets/sfx_model_select.mp3",
+    "boot-ignition": "assets/sfx_boot_ignition.mp3",
+    "boot-auth": "assets/sfx_boot_auth.mp3",
+    "boot-identity": "assets/sfx_boot_identity.mp3",
+    "boot-confirm": "assets/sfx_boot_confirm.mp3",
+    "boot-verified": "assets/sfx_boot_verified.mp3",
+    "boot-welcome": "assets/sfx_boot_welcome.mp3",
+}
 DEFAULT_MAX_DIM = 2560
 WEBP_QUALITY = 88
+
+
+def encode_audio(audio_path: Path) -> str:
+    raw = audio_path.read_bytes()
+    mime, _ = mimetypes.guess_type(str(audio_path))
+    if not mime:
+        mime = "audio/mpeg"
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
 
 
 def encode_svg(svg_path: Path) -> str:
@@ -133,6 +166,24 @@ def build_payload(
     themes_json = json.dumps(resolved_themes, ensure_ascii=False)
     compiled = pattern.sub(lambda _: themes_json, engine_src, count=1)
 
+    resolved_sfx: dict[str, str] = {}
+    sfx_bytes = 0
+    for sfx_key, rel_path in UI_SFX_FILES.items():
+        sfx_path = (themes_dir / rel_path).resolve()
+        if sfx_path.is_file():
+            sfx_bytes += sfx_path.stat().st_size
+            resolved_sfx[sfx_key] = encode_audio(sfx_path)
+
+    sfx_pattern = re.compile(r"/\*__UI_SFX_PLACEHOLDER__\*/\s*\{\s*\}")
+    sfx_matches = sfx_pattern.findall(compiled)
+    if len(sfx_matches) > 1:
+        raise ValueError(
+            f"Expected at most 1 '/*__UI_SFX_PLACEHOLDER__*/{{}}' placeholder in {engine_path}, found {len(sfx_matches)}."
+        )
+    if len(sfx_matches) == 1:
+        sfx_json = json.dumps(resolved_sfx, ensure_ascii=False)
+        compiled = sfx_pattern.sub(lambda _: sfx_json, compiled, count=1)
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(compiled, encoding="utf-8")
 
@@ -140,6 +191,7 @@ def build_payload(
     print(
         f"[build_payload] Built {out_path} ({size_kb:.1f} KB) with {len(resolved_themes)} theme(s): "
         + ", ".join(resolved_themes.keys())
+        + f" | {len(resolved_sfx)} UI SFX ({sfx_bytes / 1024.0:.1f} KB raw)"
     )
 
 

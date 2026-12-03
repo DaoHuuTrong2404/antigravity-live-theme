@@ -1,73 +1,105 @@
-# Antigravity Live Theme — Tawa Winter OS (60fps Animated Theme & Skill)
+# Antigravity Custom Theme Skill
 
-Bộ giao diện động **60fps Zero-Lag** cho **Google Antigravity IDE / Manager** (kèm chuẩn **AI Agent Skill `SKILL.md`**):
-- **6-Stage Sci-Fi Tactical Boot OS:** Màn hình khởi động xác thực 6 bước (`Authorization` → `Identity Check` → `Permission Stream` → `Orbital Verify` → `Welcome`) + âm báo tinh thể WebAudio + mèo tuyết nhảy trên thanh tiến trình + nút `SKIP ›` (`Esc`).
-- **1px Sobel Sketch-to-Iris Reveal:** Tự động tách nét vẽ phác thảo 1px thời gian thực từ bất kỳ ảnh/video nào rồi bung vòng tròn `mask-image` mượt mà mở ra không gian làm việc.
-- **Live2D Eye-Blink + 60fps Snowfall & `.mp4`/`.webm` Video Loop:** Nhân vật chớp mắt tự nhiên (đơn & kép), hiệu ứng thở nhẹ GPU, tuyết rơi 3 lớp chiều sâu, hỗ trợ tải thẳng video nền `.mp4` / `.webm` (lưu trong `IndexedDB`, tự động về `0% GPU` khi thu nhỏ cửa sổ).
-- **Zero Live Blur (Cuộn code mượt 120fps) & Split-Browser Safe:** Không dùng `backdrop-filter: blur()` gây tụt FPS trên Electron; tự động cắt lỗ trong suốt khi mở trình duyệt chia đôi màn hình.
+Turn any wallpaper, aesthetic mood, or color palette into a live, 60fps custom theme inside **Antigravity** — packaged as both a standalone cross-platform CDP theme engine and a drop-in **AI Agent Skill** (`SKILL.md`).
 
----
+> Give your AI agent an image + vibe ("cosmic violin gold on deep midnight", "cozy Kyoto matcha", "cyberpunk neon cyan"), and let it extract the palette, stage assets, compile the payload, and hot-reload your Antigravity UI cleanly without touching Electron app binaries.
 
-## Ảnh chụp thực tế (Live Screenshots)
+## Features
 
-| 1. Xác minh danh tính (Boot Stage 2) | 2. Phác thảo viền 1px → Bung vòng tròn Iris |
-| :---: | :---: |
-| ![Boot Identity](docs/screenshots/boot_identity.png) | ![Sketch to Iris](docs/screenshots/sketch_iris.png) |
+- **Zero Live Blur Architecture (60fps Scroll):** Uses pre-baked offscreen canvas glass (`syncPrebakedGlass`) and gradient scrims instead of CSS `backdrop-filter: blur()`, preventing Electron/GPU scroll lag.
+- **Unified L-Glass + Split-Browser Safe:** Automatically detects Antigravity's split embedded Chromium view (`data-has-browser-hole`) and cuts an `evenodd` `clip-path` window so embedded pages never get tinted or blurred.
+- **Live Settings Modal:** Switch presets, adjust wallpaper opacity & scrim darkness, toggle stickers/ornaments, and persist choices to `theme_config.json`.
+- **Two Lightweight Sample Presets Included:**
+  - `WLOP Cosmic` — 2K starlight wallpaper + custom SVG flourishes (`themes/assets/wlop_cosmic_2k.webp`)
+  - `Midnight Obsidian` — Ultra-light zero-image pure-CSS gradient preset
+- **Data/Engine Separation:** Add your own themes solely inside `themes/themes.json` + `themes/assets/` and compile via `scripts/build_payload.py`.
+- **Cross-Platform Daemon (`daemon/theme_daemon.js`):** Windows, macOS, and Linux support using Node >= 22 built-in `WebSocket`.
 
-| 3. Màn hình chính (Tuyết rơi 60fps + Chớp mắt Live2D) | 4. Bảng điều khiển Custom Theme & Motion Studio |
-| :---: | :---: |
-| ![Live Workspace](docs/screenshots/live_workspace.png) | ![Theme Studio](docs/screenshots/theme_studio.png) |
+## Prerequisites
 
----
+- **Antigravity** running with CDP debugging port active (`DevToolsActivePort`)
+- **Node.js >= 22** (uses native `globalThis.WebSocket`, zero `npm install` needed)
+- **Python 3.9+** (optional `Pillow` package recommended for auto-compressing large >2K wallpapers into WebP)
 
-## Yêu cầu duy nhất (Prerequisites)
+## Quick Start
 
-- **Windows 10 / 11** (hoặc macOS / Linux) đã cài **Antigravity**.
-- **Node.js >= 22** (kiểm tra bằng `node -v`; nếu chưa có thì tải bản LTS tại https://nodejs.org — *không cần `npm install`, không cần Python vì gói đã build sẵn `dist/theme_payload.js`*).
+### 1. Build the Runtime Payload
 
----
-
-## Cách cài đặt 1 chạm cho Windows (Khuyên dùng)
-
-### Cách A — Tải ZIP hoặc Clone rồi bấm đúp 1 file duy nhất
-1. Tải repo về bằng Git (hoặc bấm **Code → Download ZIP** rồi giải nén):
-   ```powershell
-   git clone https://github.com/DaoHuuTrong2404/antigravity-live-theme.git
-   cd antigravity-live-theme
-   ```
-2. Bấm đúp trực tiếp vào file **`CAI-DAT-1-CHAM.bat`** (hoặc chạy lệnh bên dưới trong PowerShell):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\install-win.ps1 -Relaunch
-   ```
-   **Script sẽ tự động làm hết 100%:**
-   - Chép bộ theme & skill vào `~/.gemini/config/skills/antigravity-custom-theme` (xóa thư mục tải về cũng không mất theme).
-   - Tự động gắn cờ mở cổng CDP (`--remote-debugging-port=0 --remote-allow-origins=*`) vào các shortcut Antigravity (Desktop, Start Menu, Taskbar).
-   - Đăng ký daemon chạy ngầm nhẹ cùng Windows Startup.
-   - Tự tắt tiến trình Antigravity chạy ngầm dưới khay hệ thống (System Tray) và mở lại Antigravity kèm màn hình **Boot OS 6 bước → Tawa Winter Live** ngay lập tức!
-
-### Cách B — Cài trên macOS / Linux
 ```bash
-git clone https://github.com/DaoHuuTrong2404/antigravity-live-theme.git ~/.gemini/config/skills/antigravity-custom-theme
-cd ~/.gemini/config/skills/antigravity-custom-theme
-bash scripts/install-unix.sh
-# Mở lại Antigravity kèm cờ: --remote-debugging-port=0 --remote-allow-origins=*
+python scripts/build_payload.py
 ```
 
----
+This resolves `themes/themes.json` + `themes/assets/*` and compiles them with `engine/core.js` into gitignored `dist/theme_payload.js`.
 
-## Tùy chỉnh trực tiếp trong Antigravity
+### 2. Install & Run the Daemon
 
-Sau khi cài xong, nhìn thanh bên trái của Antigravity (ngay dưới mục `Customizations`) sẽ có nút **`✨ Custom theme`**:
-- Đổi **Operator Name** (`SENSEI`), **UID** (`0042`), và **Câu chào giữa màn hình chính**.
-- Bấm **`Upload Video (.mp4/.webm)`** hoặc **`Upload Image`** để thay bất kỳ hình nền động Wallpaper Engine / TikTok nào của riêng bạn.
-- Chuyển chế độ Boot Intro: `Interactive (Bấm Enter / Click)` | `Auto-Play (Tự lướt nhanh)` | `Off (Tắt)`, hoặc bấm **`▶ Replay Boot Intro`** / **`✨ Test Sketch-to-Iris`** để xem lại hiệu ứng bất cứ lúc nào.
-- Đi kèm sẵn **3 Presets**: `Tawa Winter Live`, `WLOP Cosmic`, và `Midnight Obsidian`.
+**Windows (PowerShell):**
 
----
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/install-win.ps1
+```
 
-## Gỡ cài đặt sạch sẽ 1 chạm (Uninstall)
+Creates a hidden launcher in your Windows Startup folder (`AntigravityCustomTheme.lnk`) without hardcoding paths and attaches silently. Pass `-NoStartup` if you only want to run it for the current session.
 
-Bấm đúp vào **`GO-CAI-DAT.bat`** (hoặc chạy `node scripts/uninstall.js`): tự động dừng daemon nền, xóa shortcut khởi động cùng Windows và trả giao diện Antigravity về mặc định ngay lập tức mà không đụng tới bất kỳ file hệ thống nào của Antigravity.
+**macOS / Linux (Bash):**
+
+```bash
+bash scripts/install-unix.sh
+```
+
+- On **macOS**, installs a `~/Library/LaunchAgents/io.antigravity.custom-theme.plist` LaunchAgent.
+- On **Linux**, installs a `systemd --user` service (or falls back to `nohup`).
+- Use `bash scripts/install-unix.sh --foreground` to run interactively in your terminal, or `stop` / `status`.
+
+> **Platform Testing Note:** Windows (`install-win.ps1`, CDP hot-reload, uninstall) has been verified live against Antigravity on Windows 11. macOS (`launchd`) and Linux (`systemd --user`) scripts are implemented and shell-syntax verified, and welcome community runtime feedback across macOS/Linux setups (you can override `DevToolsActivePort` location anytime via `AGY_PORT_FILE=/path/to/DevToolsActivePort`).
+
+### 3. Verify Live via CDP
+
+```bash
+node scripts/verify_cdp.js
+```
+
+### 4. Uninstall Cleanly
+
+```bash
+node scripts/uninstall.js
+```
+
+Removes auto-start shortcuts/services, stops the background daemon, and immediately restores Antigravity's default styling on open windows.
+
+## Use as an Antigravity Skill (`SKILL.md`)
+
+Copy or clone this repository into either:
+
+- **Global skill directory:** `~/.gemini/config/skills/antigravity-custom-theme/`
+- **Workspace skill directory:** `.agents/skills/antigravity-custom-theme/`
+
+Once installed, simply prompt your Antigravity agent with an image and aesthetic preference (e.g., *"Use `antigravity-custom-theme` to build me a dark emerald studio Ghibli theme from this image"*). The agent reads `SKILL.md` + `references/theme-schema.md`, creates your preset in `themes/`, builds `dist/theme_payload.js`, and verifies it via `verify_cdp.js`.
+
+## Repository Structure
+
+```text
+antigravity-custom-theme-skill/
+├── SKILL.md                    # Agent skill definition & workflow
+├── README.md
+├── LICENSE                     # MIT
+├── references/
+│   └── theme-schema.md         # themes.json schema & DOM notes
+├── themes/
+│   ├── themes.json             # Sample theme presets
+│   └── assets/                 # Wallpapers & SVG stickers/corners
+├── engine/
+│   └── core.js                 # Core injection engine (Zero Live Blur + UI)
+├── daemon/
+│   └── theme_daemon.js         # Cross-platform CDP injector & config persistence
+├── scripts/
+│   ├── build_payload.py        # Compiles themes.json + core.js -> dist/theme_payload.js
+│   ├── install-win.ps1         # Windows Startup launcher setup
+│   ├── install-unix.sh         # macOS LaunchAgent / Linux systemd user setup
+│   ├── uninstall.js            # Clean cross-platform removal
+│   └── verify_cdp.js           # Live CDP diagnostic & assertion check
+└── dist/                       # Gitignored compiled runtime output
+```
 
 ## License
 

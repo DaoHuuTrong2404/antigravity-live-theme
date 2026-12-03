@@ -1,7 +1,8 @@
 param(
     [switch]$NoStartup,
     [switch]$Rebuild,
-    [switch]$Relaunch
+    [switch]$Relaunch,
+    [switch]$EnableIntroSfx
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,8 +44,17 @@ $BuildPy = Join-Path $RepoRoot 'scripts\build_payload.py'
 $PidFile = Join-Path $RepoRoot 'daemon.pid'
 $VbsPath = Join-Path $RepoRoot 'silent-start.vbs'
 
-# 1. Verify Node.js >= 22
+# 1. Verify Node.js >= 22 (auto-install via winget if missing)
 $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
+if (-not $NodeCmd) {
+    $WingetCmd = Get-Command winget -ErrorAction SilentlyContinue
+    if ($WingetCmd) {
+        Write-Host "[install-win] Node.js not found. Installing OpenJS.NodeJS.LTS via winget..." -ForegroundColor Yellow
+        & winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+        $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    }
+}
 if (-not $NodeCmd) {
     Write-Error "Node.js not found in PATH. Please install Node.js >= 22 (https://nodejs.org) first."
 }
@@ -70,42 +80,74 @@ if ($Rebuild -or -not (Test-Path $PayloadJs)) {
 
 # 3. Ensure Antigravity shortcuts pass --remote-debugging-port=0 --remote-allow-origins=*
 $WshShell = New-Object -ComObject WScript.Shell
-$CandidateShortcuts = @(
-    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Antigravity.lnk'),
-    (Join-Path $HOME 'Desktop\Antigravity.lnk'),
-    (Join-Path $HOME 'OneDrive\Desktop\Antigravity.lnk'),
-    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Antigravity.lnk'),
-    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Antigravity\Antigravity.lnk'),
-    (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Antigravity.lnk')
-) | Select-Object -Unique
+$SearchRoots = @(
+    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+    'C:\ProgramData\Microsoft\Windows\Start Menu\Programs',
+    (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'),
+    ([Environment]::GetFolderPath('Desktop')),
+    (Join-Path $HOME 'Desktop'),
+    (Join-Path $HOME 'OneDrive\Desktop'),
+    'C:\Users\Public\Desktop'
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
 
 $FoundAgyExe = Join-Path $env:LOCALAPPDATA 'Programs\antigravity\Antigravity.exe'
-foreach ($lnk in $CandidateShortcuts) {
-    if ($lnk -and (Test-Path $lnk)) {
+foreach ($root in $SearchRoots) {
+    Get-ChildItem -Path $root -Recurse -Filter '*Antigravity*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+        $lnk = $_.FullName
         try {
             $sc = $WshShell.CreateShortcut($lnk)
-            if ($sc.TargetPath -and (Test-Path $sc.TargetPath)) {
+            if ($sc.TargetPath -like '*Antigravity.exe' -and (Test-Path $sc.TargetPath)) {
                 $FoundAgyExe = $sc.TargetPath
-            }
-            $argsNow = [string]$sc.Arguments
-            $changed = $false
-            if ($argsNow -notmatch '--remote-debugging-port') {
-                $argsNow = ("--remote-debugging-port=0 " + $argsNow).Trim()
-                $changed = $true
-            }
-            if ($argsNow -notmatch '--remote-allow-origins') {
-                $argsNow = ($argsNow + " --remote-allow-origins=*").Trim()
-                $changed = $true
-            }
-            if ($changed) {
-                $sc.Arguments = $argsNow
-                $sc.Save()
-                Write-Host "[install-win] Patched CDP flags on shortcut: $lnk"
+                $argsNow = [string]$sc.Arguments
+                $changed = $false
+                if ($argsNow -notmatch '--remote-debugging-port') {
+                    $argsNow = ("--remote-debugging-port=0 " + $argsNow).Trim()
+                    $changed = $true
+                }
+                if ($argsNow -notmatch '--remote-allow-origins') {
+                    $argsNow = ($argsNow + " --remote-allow-origins=*").Trim()
+                    $changed = $true
+                }
+                if ($changed) {
+                    $sc.Arguments = $argsNow
+                    $sc.Save()
+                    Write-Host "[install-win] Patched CDP flags on shortcut: $lnk"
+                }
             }
         } catch {
             Write-Warning "[install-win] Could not update shortcut $lnk : $_"
         }
     }
+}
+
+# 3b. Ensure Boot Intro + SFX config is enabled when requested or missing
+$CfgFile = Join-Path $RepoRoot 'theme_config.json'
+if ($EnableIntroSfx -or -not (Test-Path $CfgFile)) {
+    $cfg = @{}
+    if (Test-Path $CfgFile) {
+        try {
+            $loaded = Get-Content $CfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($prop in $loaded.PSObject.Properties) {
+                $cfg[$prop.Name] = $prop.Value
+            }
+        } catch {
+            $cfg = @{}
+        }
+    }
+    if (-not $cfg.ContainsKey('themeName') -or [string]::IsNullOrWhiteSpace($cfg['themeName'])) {
+        $cfg['themeName'] = 'Tawa Winter Live'
+    }
+    if (-not $cfg.ContainsKey('wpEnabled')) { $cfg['wpEnabled'] = $true }
+    $cfg['bootMode'] = 'interactive'
+    $cfg['bootSound'] = $true
+    $cfg['uiSoundEnabled'] = $true
+    if (-not $cfg.ContainsKey('operatorName') -or $cfg['operatorName'] -eq 'DTRONG') {
+        $cfg['operatorName'] = if ($env:USERNAME) { $env:USERNAME.ToUpper() } else { 'OPERATOR' }
+    }
+    if (-not $cfg.ContainsKey('operatorUid')) { $cfg['operatorUid'] = '0042' }
+    $cfgJson = $cfg | ConvertTo-Json -Depth 5
+    [IO.File]::WriteAllText($CfgFile, $cfgJson, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "[install-win] Configured Boot Intro (interactive) + SFX Music (ON)"
 }
 
 # 4. Stop previous daemon instance if running

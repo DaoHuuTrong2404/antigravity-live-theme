@@ -6,6 +6,7 @@
 	}
 
 	const THEMES = /*__THEMES_PLACEHOLDER__*/ {};
+	const UI_SFX_DATA = /*__UI_SFX_PLACEHOLDER__*/ {};
 	const THEME_KEYS = Object.keys(THEMES);
 	const DEFAULT_THEME_KEY = THEME_KEYS[0] || "Default";
 
@@ -21,10 +22,12 @@
 	const STORAGE_IRIS = "agy_iris_v1";
 	const STORAGE_BOOT_MODE = "agy_boot_mode_v1";
 	const STORAGE_BOOT_SOUND = "agy_boot_sound_v1";
+	const STORAGE_UI_SOUND = "agy_ui_sound_v1";
 	const STORAGE_OP_NAME = "agy_op_name_v1";
 	const STORAGE_OP_UID = "agy_op_uid_v1";
 	const STORAGE_GREETING = "agy_greeting_v1";
 	const STORAGE_HAS_VIDEO = "agy_has_custom_video_v1";
+	const STORAGE_MASCOT = "agy_mascot_pack_v1";
 	const SESSION_BOOT_DONE = "agy_boot_played_v1";
 
 	const CHECK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
@@ -56,6 +59,33 @@
     </svg>
   `;
 
+	const SANTA_CLAUS_SVG = `
+    <svg width="38" height="38" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Santa Hat -->
+      <path d="M12 20 C13 9, 24 4, 35 10 C40 13, 42 18, 39 22 C36 19, 32 18, 29 20 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>
+      <circle cx="40" cy="22" r="3.8" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+      <rect x="10.5" y="17.5" width="23.5" height="5.5" rx="2.75" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+      <!-- Face & Ears -->
+      <circle cx="11.5" cy="26.5" r="2.6" fill="#fed7aa" stroke="#9a3412" stroke-width="0.8"/>
+      <circle cx="32.5" cy="26.5" r="2.6" fill="#fed7aa" stroke="#9a3412" stroke-width="0.8"/>
+      <circle cx="22" cy="26.5" r="10" fill="#fed7aa" stroke="#9a3412" stroke-width="1"/>
+      <!-- Rosy Cheeks & Eyes -->
+      <circle cx="18.2" cy="25.2" r="1.3" fill="#1e293b"/>
+      <circle cx="25.8" cy="25.2" r="1.3" fill="#1e293b"/>
+      <circle cx="16.2" cy="27.6" r="1.6" fill="#fb7185" opacity="0.65"/>
+      <circle cx="27.8" cy="27.6" r="1.6" fill="#fb7185" opacity="0.65"/>
+      <!-- Fluffy White Beard & Mustache -->
+      <path d="M12 27.5 C11.5 36.5, 16.5 42.5, 22 43 C27.5 42.5, 32.5 36.5, 32 27.5 C29 30.5, 25.5 31.5, 22 31 C18.5 31.5, 15 30.5, 12 27.5 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <path d="M15.5 29.2 Q18.8 27.2 22 29.5 Q25.2 27.2 28.5 29.2 Q25.5 32.2 22 30.8 Q18.5 32.2 15.5 29.2 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+      <!-- Red Nose -->
+      <circle cx="22" cy="27.2" r="1.9" fill="#ef4444" stroke="#991b1b" stroke-width="0.7"/>
+      <!-- Little Waving Mitten & Gold Star -->
+      <circle cx="38.5" cy="34" r="3.4" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.9"/>
+      <circle cx="38.5" cy="37.2" r="2.2" fill="#ffffff"/>
+      <path d="M41 9 L42 11.6 L44.6 12.6 L42 13.6 L41 16.2 L40 13.6 L37.4 12.6 L40 11.6 Z" fill="#fde047"/>
+    </svg>
+  `;
+
 	const INPUT_STYLES = {
 		sync: {
 			label: "Synced Ornament Frame",
@@ -74,6 +104,15 @@
 			desc: "Sleek subtle border without top decorative stickers",
 		},
 	};
+
+	const SHIN_QUOTES = [
+		"Trọng iu ơi anh cần làm gì dạ",
+		"Mê cu Shin lắm đúng hông dạ cục dàng",
+		"Cố lên nha Shin vẫn đợi Trọng",
+	];
+	let shinQuoteIdx = -1;
+	let shinSpeechTimer = 0;
+	let shinHopTimer = 0;
 
 	// --- IndexedDB helper for large custom .mp4 / .webm live wallpapers ---
 	const IDB_NAME = "agy_custom_theme_media_v1";
@@ -216,6 +255,12 @@
 				: init.bootSound !== undefined
 					? init.bootSound
 					: true;
+		const uiSoundEnabled =
+			localStorage.getItem(STORAGE_UI_SOUND) !== null
+				? localStorage.getItem(STORAGE_UI_SOUND) !== "false"
+				: init.uiSoundEnabled !== undefined
+					? init.uiSoundEnabled
+					: true;
 		const operatorName =
 			localStorage.getItem(STORAGE_OP_NAME) || init.operatorName || "SENSEI";
 		const operatorUid =
@@ -228,6 +273,8 @@
 					: thObj.defaultGreeting ||
 						"Tawa đã sẵn sàng rồi, hôm nay sensei muốn code gì nào";
 		const hasCustomVideo = localStorage.getItem(STORAGE_HAS_VIDEO) === "true";
+		const mascotPack =
+			localStorage.getItem(STORAGE_MASCOT) || init.mascotPack || "shinchan";
 
 		return {
 			themeName,
@@ -242,10 +289,12 @@
 			irisEnabled,
 			bootMode,
 			bootSound,
+			uiSoundEnabled,
 			operatorName,
 			operatorUid,
 			greetingText,
 			hasCustomVideo,
+			mascotPack,
 		};
 	}
 
@@ -262,6 +311,7 @@
 			localStorage.setItem(STORAGE_IRIS, String(st.irisEnabled));
 			localStorage.setItem(STORAGE_BOOT_MODE, st.bootMode);
 			localStorage.setItem(STORAGE_BOOT_SOUND, String(st.bootSound));
+			localStorage.setItem(STORAGE_UI_SOUND, String(st.uiSoundEnabled));
 			localStorage.setItem(STORAGE_OP_NAME, st.operatorName);
 			localStorage.setItem(STORAGE_OP_UID, st.operatorUid);
 			localStorage.setItem(STORAGE_GREETING, st.greetingText);
@@ -269,6 +319,7 @@
 				STORAGE_HAS_VIDEO,
 				String(Boolean(st.hasCustomVideo)),
 			);
+			localStorage.setItem(STORAGE_MASCOT, st.mascotPack || "shinchan");
 			if (overrides.customWp !== undefined) {
 				localStorage.setItem(STORAGE_CUSTOM_WP, overrides.customWp);
 			}
@@ -283,6 +334,86 @@
 				window.agySaveThemeConfig(JSON.stringify(toDisk));
 			} catch (e) {}
 		}
+	}
+
+	function resolveMascotConfig(st, bubbleTheme, mainTheme) {
+		const pack = st.mascotPack || "shinchan";
+		const shinTheme = THEMES["Shinchan Live"] || {};
+		const workSticker =
+			bubbleTheme.workingSticker ||
+			(mainTheme && mainTheme.workingSticker) ||
+			"";
+		const workSource = bubbleTheme.workingSticker
+			? bubbleTheme
+			: mainTheme && mainTheme.workingSticker
+				? mainTheme
+				: bubbleTheme;
+		if (pack === "off") {
+			return {
+				aiUrl: "",
+				aiW: 0,
+				aiH: 0,
+				aiTop: 0,
+				aiLeft: 0,
+				workUrl: "",
+				workW: 0,
+				workH: 0,
+				workTop: 0,
+				workLeft: 0,
+				compUrl: "",
+				compW: 0,
+				compH: 0,
+				compTop: 0,
+				compRight: 0,
+				compIsOrnament: false,
+			};
+		}
+		if (
+			pack === "shinchan" &&
+			(shinTheme.aiSticker || shinTheme.composerSticker)
+		) {
+			return {
+				aiUrl: shinTheme.aiSticker || "",
+				aiW: shinTheme.aiStickerW || 108,
+				aiH: shinTheme.aiStickerH || 75,
+				aiTop: shinTheme.aiStickerTop ?? -58,
+				aiLeft: shinTheme.aiStickerLeft ?? 10,
+				workUrl: workSticker,
+				workW: workSource.workingStickerW || 94,
+				workH: workSource.workingStickerH || 95,
+				workTop: workSource.workingStickerTop ?? -90,
+				workLeft: workSource.workingStickerLeft ?? -2,
+				compUrl: shinTheme.composerSticker || shinTheme.sticker || "",
+				compW: shinTheme.composerStickerW || shinTheme.stickerW || 78,
+				compH: shinTheme.composerStickerH || shinTheme.stickerH || 98,
+				compTop: shinTheme.composerStickerTop ?? shinTheme.stickerTop ?? -72,
+				compRight:
+					shinTheme.composerStickerRight ?? shinTheme.stickerRight ?? 18,
+				compIsOrnament: false,
+			};
+		}
+		const compUrl = bubbleTheme.composerSticker || bubbleTheme.sticker || "";
+		return {
+			aiUrl: bubbleTheme.aiSticker || "",
+			aiW: bubbleTheme.aiStickerW || 108,
+			aiH: bubbleTheme.aiStickerH || 75,
+			aiTop: bubbleTheme.aiStickerTop ?? -58,
+			aiLeft: bubbleTheme.aiStickerLeft ?? 10,
+			workUrl: workSticker,
+			workW: workSource.workingStickerW || 94,
+			workH: workSource.workingStickerH || 95,
+			workTop: workSource.workingStickerTop ?? -90,
+			workLeft: workSource.workingStickerLeft ?? -2,
+			compUrl,
+			compW: bubbleTheme.composerStickerW || bubbleTheme.stickerW || 78,
+			compH: bubbleTheme.composerStickerH || bubbleTheme.stickerH || 98,
+			compTop: bubbleTheme.composerStickerTop ?? bubbleTheme.stickerTop ?? -72,
+			compRight:
+				bubbleTheme.composerStickerRight ?? bubbleTheme.stickerRight ?? 18,
+			compIsOrnament: Boolean(
+				bubbleTheme.isOrnament && !bubbleTheme.composerSticker,
+			),
+		};
 	}
 
 	// --- Procedural Sci-Fi Crystal Audio Synth (Zero external MP3 bloat) ---
@@ -327,6 +458,494 @@
 				);
 			}
 		} catch (_) {}
+	}
+
+	function getAudioContext() {
+		const Ctx = window.AudioContext || window.webkitAudioContext;
+		if (!Ctx) return null;
+		if (!audioCtx) audioCtx = new Ctx();
+		if (audioCtx.state === "suspended") {
+			audioCtx.resume().catch(() => {});
+		}
+		return audioCtx;
+	}
+
+	const decodedSfxBuffers = {};
+	const decodingSfxPromises = {};
+	let sfxPrewarmed = false;
+	let bootPrewarmed = false;
+	let activeBootVoice = null;
+	let pendingBootCue = null;
+	let bootAudioSeq = 0;
+	let bootUnlockAc = null;
+	const SFX_GAIN_MAP = {
+		"chat-focus": 0.55,
+		"model-open": 0.58,
+		"model-select": 0.65,
+		"boot-ignition": 0.72,
+		"boot-auth": 0.82,
+		"boot-identity": 0.74,
+		"boot-confirm": 0.82,
+		"boot-verified": 0.82,
+		"boot-welcome": 0.84,
+	};
+
+	function dataUriToArrayBuffer(dataUri) {
+		const commaIdx = String(dataUri || "").indexOf(",");
+		const b64 = commaIdx >= 0 ? dataUri.slice(commaIdx + 1) : dataUri;
+		const bin = atob(b64);
+		const bytes = new Uint8Array(bin.length);
+		for (let i = 0; i < bin.length; i++) {
+			bytes[i] = bin.charCodeAt(i);
+		}
+		return bytes.buffer;
+	}
+
+	function ensureSfxBuffer(ctx, kind) {
+		if (decodedSfxBuffers[kind]) {
+			return Promise.resolve(decodedSfxBuffers[kind]);
+		}
+		const dataUri = UI_SFX_DATA[kind];
+		if (!dataUri) return Promise.resolve(null);
+		if (!decodingSfxPromises[kind]) {
+			decodingSfxPromises[kind] = Promise.resolve()
+				.then(() => ctx.decodeAudioData(dataUriToArrayBuffer(dataUri)))
+				.then((buf) => {
+					decodedSfxBuffers[kind] = buf;
+					return buf;
+				})
+				.catch(() => null);
+		}
+		return decodingSfxPromises[kind];
+	}
+
+	let bootAnalyser = null;
+	function ensureBootAnalyser(ctx) {
+		if (!ctx) return null;
+		if (!bootAnalyser) {
+			try {
+				bootAnalyser = ctx.createAnalyser();
+				bootAnalyser.fftSize = 64;
+				bootAnalyser.smoothingTimeConstant = 0.76;
+				bootAnalyser.connect(ctx.destination);
+			} catch (_) {
+				bootAnalyser = null;
+			}
+		}
+		return bootAnalyser;
+	}
+
+	function playDecodedBuffer(ctx, buf, kind) {
+		const src = ctx.createBufferSource();
+		const g = ctx.createGain();
+		src.buffer = buf;
+		g.gain.value = SFX_GAIN_MAP[kind] || 0.6;
+		src.connect(g);
+		const an = kind.startsWith("boot-") ? ensureBootAnalyser(ctx) : null;
+		if (an) {
+			g.connect(an);
+		} else {
+			g.connect(ctx.destination);
+		}
+		src.start(0);
+		return { src, gain: g };
+	}
+
+	function detachBootUnlock() {
+		if (bootUnlockAc) {
+			try {
+				bootUnlockAc.abort();
+			} catch (_) {}
+			bootUnlockAc = null;
+		}
+	}
+
+	function stopBootClip(fadeSec = 0.05, keepIfWelcome = false) {
+		pendingBootCue = null;
+		if (!activeBootVoice) return;
+		if (keepIfWelcome && activeBootVoice.keepOnExit) return;
+		const cur = activeBootVoice;
+		activeBootVoice = null;
+		try {
+			const ctx = getAudioContext();
+			const now = ctx ? ctx.currentTime : 0;
+			if (cur.gain && cur.gain.gain && ctx) {
+				cur.gain.gain.cancelScheduledValues(now);
+				cur.gain.gain.setValueAtTime(
+					Math.max(0.0001, cur.gain.gain.value || 0.5),
+					now,
+				);
+				cur.gain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+			}
+			setTimeout(
+				() => {
+					try {
+						cur.src.stop();
+					} catch (_) {}
+					try {
+						cur.src.disconnect();
+					} catch (_) {}
+				},
+				Math.max(20, Math.round(fadeSec * 1000) + 25),
+			);
+		} catch (_) {
+			try {
+				cur.src.stop();
+			} catch (_) {}
+		}
+	}
+
+	function prewarmUiSfx(ctx) {
+		if (sfxPrewarmed || !ctx) return;
+		sfxPrewarmed = true;
+		for (const k of Object.keys(UI_SFX_DATA)) {
+			if (!k.startsWith("boot-")) ensureSfxBuffer(ctx, k);
+		}
+	}
+
+	function prewarmBootSfx(ctx) {
+		if (bootPrewarmed || !ctx) return;
+		bootPrewarmed = true;
+		for (const k of Object.keys(UI_SFX_DATA)) {
+			if (k.startsWith("boot-")) ensureSfxBuffer(ctx, k);
+		}
+	}
+
+	function ensureBootUnlock() {
+		if (bootUnlockAc || typeof AbortController === "undefined") return;
+		bootUnlockAc = new AbortController();
+		const sig = bootUnlockAc.signal;
+		const unlock = () => {
+			try {
+				const ctx = getAudioContext();
+				if (!ctx) return;
+				ctx
+					.resume()
+					.then(() => {
+						if (ctx.state === "running") {
+							detachBootUnlock();
+							const p = pendingBootCue;
+							if (p && p.seq === bootAudioSeq) {
+								pendingBootCue = null;
+								playBootClip(p.key, { ...p.opts, fromUnlock: true });
+							}
+						}
+					})
+					.catch(() => {});
+			} catch (_) {}
+		};
+		for (const ev of ["pointerdown", "mousedown", "keydown", "touchstart"]) {
+			window.addEventListener(ev, unlock, {
+				capture: true,
+				passive: true,
+				signal: sig,
+			});
+		}
+	}
+
+	function playBootClip(key, opts = {}) {
+		if (!opts.force && !getState().bootSound) return false;
+		const seq = ++bootAudioSeq;
+		stopBootClip(0.04, false);
+		const ctx = getAudioContext();
+		if (!ctx) {
+			if (opts.fallbackKind) playBootTone(opts.fallbackKind);
+			return false;
+		}
+		prewarmBootSfx(ctx);
+
+		const dataUri = UI_SFX_DATA[key];
+		if (!dataUri) {
+			if (opts.fallbackKind) playBootTone(opts.fallbackKind);
+			return false;
+		}
+
+		const startBuf = (buf, sourceTag) => {
+			if (seq !== bootAudioSeq || !buf) return;
+			if (!opts.force && !getState().bootSound) return;
+			if (ctx.state !== "running") {
+				pendingBootCue = { key, opts, seq };
+				ensureBootUnlock();
+				ctx
+					.resume()
+					.then(() => {
+						if (
+							ctx.state === "running" &&
+							pendingBootCue &&
+							pendingBootCue.seq === bootAudioSeq
+						) {
+							const p = pendingBootCue;
+							pendingBootCue = null;
+							detachBootUnlock();
+							startBuf(buf, "sample-resume");
+							void p;
+						}
+					})
+					.catch(() => {});
+				return;
+			}
+			detachBootUnlock();
+			const node = playDecodedBuffer(ctx, buf, key);
+			activeBootVoice = {
+				src: node.src,
+				gain: node.gain,
+				key,
+				keepOnExit: Boolean(opts.keepOnExit),
+			};
+			node.src.onended = () => {
+				if (activeBootVoice && activeBootVoice.src === node.src) {
+					activeBootVoice = null;
+				}
+			};
+			recordUiSound(ctx, key, sourceTag, {
+				duration: Number(buf.duration.toFixed(3)),
+			});
+		};
+
+		const cached = decodedSfxBuffers[key];
+		if (cached) {
+			startBuf(cached, opts.fromUnlock ? "sample-unlock" : "sample");
+			return true;
+		}
+		ensureSfxBuffer(ctx, key).then((buf) => {
+			if (buf) {
+				startBuf(buf, opts.fromUnlock ? "sample-unlock" : "sample-async");
+			} else if (opts.fallbackKind && seq === bootAudioSeq) {
+				playBootTone(opts.fallbackKind);
+			}
+		});
+		return true;
+	}
+
+	function recordUiSound(ctx, kind, source, extra = {}) {
+		const log = Array.isArray(window.__AGY_UI_SOUND_LOG__)
+			? window.__AGY_UI_SOUND_LOG__
+			: (window.__AGY_UI_SOUND_LOG__ = []);
+		log.push({ kind, source, ...extra, ts: Date.now(), ctxState: ctx.state });
+		if (log.length > 20) log.splice(0, log.length - 20);
+	}
+
+	function playSynthFallback(ctx, kind) {
+		const now = ctx.currentTime;
+		const tone = (
+			freqStart,
+			freqEnd,
+			start,
+			dur,
+			gainVal = 0.045,
+			type = "sine",
+		) => {
+			const osc = ctx.createOscillator();
+			const g = ctx.createGain();
+			osc.type = type;
+			osc.frequency.setValueAtTime(freqStart, now + start);
+			if (freqEnd && freqEnd !== freqStart) {
+				osc.frequency.exponentialRampToValueAtTime(freqEnd, now + start + dur);
+			}
+			g.gain.setValueAtTime(0.0001, now + start);
+			g.gain.exponentialRampToValueAtTime(gainVal, now + start + 0.01);
+			g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+			osc.connect(g);
+			g.connect(ctx.destination);
+			osc.start(now + start);
+			osc.stop(now + start + dur + 0.02);
+		};
+
+		if (kind === "chat-focus") {
+			tone(320, 185, 0, 0.045, 0.058, "sine");
+			tone(932.33, 932.33, 0.008, 0.055, 0.028, "triangle");
+			return true;
+		}
+		if (kind === "model-open") {
+			tone(523.25, 523.25, 0, 0.055, 0.042, "triangle");
+			tone(783.99, 783.99, 0.028, 0.075, 0.045, "sine");
+			return true;
+		}
+		if (kind === "model-select") {
+			tone(587.33, 587.33, 0, 0.11, 0.045, "sine");
+			tone(880.0, 880.0, 0.04, 0.13, 0.048, "sine");
+			tone(1174.66, 1174.66, 0.082, 0.19, 0.042, "triangle");
+			return true;
+		}
+		return false;
+	}
+
+	function playUiTone(kind, opts = {}) {
+		if (!opts.force && !getState().uiSoundEnabled) return false;
+		try {
+			const ctx = getAudioContext();
+			if (!ctx) return false;
+			prewarmUiSfx(ctx);
+
+			if (UI_SFX_DATA[kind]) {
+				const cached = decodedSfxBuffers[kind];
+				if (cached) {
+					playDecodedBuffer(ctx, cached, kind);
+					recordUiSound(ctx, kind, "sample", {
+						duration: Number(cached.duration.toFixed(3)),
+					});
+					return true;
+				}
+				ensureSfxBuffer(ctx, kind).then((buf) => {
+					if (buf) {
+						playDecodedBuffer(ctx, buf, kind);
+						recordUiSound(ctx, kind, "sample-async", {
+							duration: Number(buf.duration.toFixed(3)),
+						});
+					} else if (playSynthFallback(ctx, kind)) {
+						recordUiSound(ctx, kind, "synth-fallback");
+					}
+				});
+				return true;
+			}
+
+			if (!playSynthFallback(ctx, kind)) return false;
+			recordUiSound(ctx, kind, "synth");
+			return true;
+		} catch (_) {
+			return false;
+		}
+	}
+
+	let lastChatSoundTs = 0;
+	let lastModelOpenSoundTs = 0;
+	let lastModelSelectSoundTs = 0;
+	let lastModelMenuInteractTs = 0;
+	let lastObservedModelLabel = "";
+
+	function syncModelLabelObserver() {
+		const trigger = document.querySelector(
+			'[data-testid="model-selector-trigger"]',
+		);
+		if (!trigger || window.__AGY_MODEL_TRIGGER_EL__ === trigger) return;
+		if (window.__AGY_MODEL_OBSERVER__) {
+			try {
+				window.__AGY_MODEL_OBSERVER__.disconnect();
+			} catch (_) {}
+			window.__AGY_MODEL_OBSERVER__ = null;
+		}
+		window.__AGY_MODEL_TRIGGER_EL__ = trigger;
+		lastObservedModelLabel =
+			trigger.getAttribute("data-model-label") ||
+			(trigger.textContent || "").trim();
+
+		const mo = new MutationObserver(() => {
+			const current =
+				trigger.getAttribute("data-model-label") ||
+				(trigger.textContent || "").trim();
+			if (!current || current === lastObservedModelLabel) return;
+			lastObservedModelLabel = current;
+			const now = performance.now();
+			if (
+				now - lastModelMenuInteractTs < 30000 &&
+				now - lastModelSelectSoundTs > 400
+			) {
+				lastModelSelectSoundTs = now;
+				playUiTone("model-select");
+			}
+		});
+		mo.observe(trigger, {
+			attributes: true,
+			attributeFilter: ["data-model-label", "aria-label"],
+		});
+		window.__AGY_MODEL_OBSERVER__ = mo;
+	}
+
+	function hookUiInteractionSounds() {
+		if (!window.__AGY_SCROLL_AC__) return;
+		document.addEventListener(
+			"pointerdown",
+			(e) => {
+				if (e.button !== 0) return;
+				const target = e.target instanceof Element ? e.target : null;
+				if (!target) return;
+
+				const modelBtn = target.closest(
+					'[data-testid="model-selector-trigger"]',
+				);
+				if (modelBtn) {
+					const now = performance.now();
+					lastModelMenuInteractTs = now;
+					lastObservedModelLabel =
+						modelBtn.getAttribute("data-model-label") ||
+						(modelBtn.textContent || "").trim();
+					if (now - lastModelOpenSoundTs > 180) {
+						lastModelOpenSoundTs = now;
+						playUiTone("model-open");
+					}
+					return;
+				}
+
+				const menuItem = target.closest(
+					'[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]',
+				);
+				if (menuItem) {
+					const activeModelBtn = document.querySelector(
+						'[data-testid="model-selector-trigger"][aria-expanded="true"]',
+					);
+					const activePermBtn = document.querySelector(
+						'[data-testid="permissions-selector-trigger"][aria-expanded="true"]',
+					);
+					const menuRoot = menuItem.closest('[role="menu"], [role="listbox"]');
+					const menuText = menuRoot ? menuRoot.textContent || "" : "";
+					const now = performance.now();
+					const looksLikeModelMenu =
+						Boolean(activeModelBtn) ||
+						(!activePermBtn &&
+							now - lastModelMenuInteractTs < 30000 &&
+							(/gemini|claude|gpt|orchestrator|extra high|medium|high|low|model/i.test(
+								menuText,
+							) ||
+								Boolean(
+									menuItem.closest(
+										"[data-base-ui-portal], [data-radix-popper-content-wrapper]",
+									),
+								)));
+					if (looksLikeModelMenu) {
+						const itemText = (menuItem.textContent || "").trim();
+						if (
+							/^(view usage|upgrade)$/i.test(itemText) ||
+							/\bview usage\b/i.test(itemText)
+						) {
+							return;
+						}
+						lastModelMenuInteractTs = now;
+						if (menuItem.getAttribute("aria-haspopup") === "menu") {
+							if (now - lastModelOpenSoundTs > 160) {
+								lastModelOpenSoundTs = now;
+								playUiTone("model-open");
+							}
+						} else if (now - lastModelSelectSoundTs > 220) {
+							lastModelSelectSoundTs = now;
+							playUiTone("model-select");
+						}
+						return;
+					}
+				}
+
+				const composer = target.closest(".surface-composer");
+				if (composer) {
+					if (
+						target.closest('button, [role="button"], a, input[type="file"]')
+					) {
+						return;
+					}
+					if (
+						target.closest(
+							'[aria-label="Message input"], [data-lexical-editor="true"], [contenteditable="true"]',
+						) ||
+						composer
+					) {
+						const now = performance.now();
+						if (now - lastChatSoundTs > 280) {
+							lastChatSoundTs = now;
+							playUiTone("chat-focus");
+						}
+					}
+				}
+			},
+			{ capture: true, passive: true, signal: window.__AGY_SCROLL_AC__.signal },
+		);
 	}
 
 	// --- Pre-bake L-shaped header/sidebar glass blur once per theme/dimming change (Zero Live Blur!) ---
@@ -772,9 +1391,9 @@
 				if (mag >= n1 && mag >= n2) {
 					const alpha = Math.min(245, Math.round(((mag - 64) / 150) * 235));
 					const o = idx * 4;
-					out[o] = 226;
-					out[o + 1] = 232;
-					out[o + 2] = 255;
+					out[o] = 110;
+					out[o + 1] = 248;
+					out[o + 2] = 228;
 					out[o + 3] = alpha;
 				}
 			}
@@ -920,13 +1539,69 @@
 			return;
 		}
 
+		const mainTheme = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY];
+		const nativeRoot =
+			shell.querySelector('[data-main-content-body="true"]') || shell;
+		nativeRoot.querySelectorAll("h1, h2, h3, p, div, span").forEach((node) => {
+			if (
+				node.id === "agy-hero-greeting" ||
+				node.closest("#agy-hero-greeting") ||
+				node.closest(".surface-composer")
+			) {
+				return;
+			}
+			if (node.children.length > 3) return;
+			const txt = (node.textContent || "").trim();
+			if (
+				txt.length > 0 &&
+				txt.length < 140 &&
+				/^welcome back,?\s+/i.test(txt)
+			) {
+				node.dataset.agyNativeGreeting = "1";
+			}
+		});
+
 		if (!el) {
 			el = document.createElement("div");
 			el.id = "agy-hero-greeting";
 			shell.appendChild(el);
 		}
-		if (el.textContent !== st.greetingText) {
-			el.textContent = st.greetingText;
+		const displayText = String(st.greetingText || "").replace(
+			/\bTrọng\b/gi,
+			"DTRONG",
+		);
+		const useSanta = Boolean(
+			mainTheme.santaGreeting || mainTheme.garlandBorder,
+		);
+		const renderKey = `${useSanta ? "1" : "0"}|${displayText}`;
+		if (el.dataset.renderKey !== renderKey) {
+			el.dataset.renderKey = renderKey;
+			el.textContent = "";
+			if (useSanta) {
+				const iconWrap = document.createElement("span");
+				iconWrap.className = "agy-hero-santa";
+				iconWrap.setAttribute("aria-hidden", "true");
+				iconWrap.innerHTML = SANTA_CLAUS_SVG;
+				el.appendChild(iconWrap);
+			}
+			const textWrap = document.createElement("span");
+			textWrap.className = "agy-hero-text";
+			const nameIdx = displayText.indexOf("DTRONG");
+			if (nameIdx >= 0) {
+				textWrap.appendChild(
+					document.createTextNode(displayText.slice(0, nameIdx)),
+				);
+				const nameSpan = document.createElement("span");
+				nameSpan.className = "agy-hero-name";
+				nameSpan.textContent = "DTRONG";
+				textWrap.appendChild(nameSpan);
+				textWrap.appendChild(
+					document.createTextNode(displayText.slice(nameIdx + 6)),
+				);
+			} else {
+				textWrap.textContent = displayText;
+			}
+			el.appendChild(textWrap);
 		}
 		el.style.opacity = "1";
 	}
@@ -948,6 +1623,9 @@
 		}
 
 		clearBootTimers();
+		stopBootClip(0.03, false);
+		const bootAudioCtx = getAudioContext();
+		if (bootAudioCtx) prewarmBootSfx(bootAudioCtx);
 		const existing = document.getElementById("agy-boot-overlay");
 		if (existing) existing.remove();
 
@@ -961,6 +1639,8 @@
 		let bootSec = 1;
 		let bootKeyHandler = null;
 		let starRaf = 0;
+		let syncInterval = 0;
+		if (bootAudioCtx) ensureBootAnalyser(bootAudioCtx);
 
 		const overlay = document.createElement("div");
 		overlay.id = "agy-boot-overlay";
@@ -969,18 +1649,25 @@
       <div style="position:absolute; inset:0; overflow:hidden; pointer-events:none;">
         <div id="agy-boot-sweep"></div>
       </div>
+      <div class="agy-boot-corner agy-boot-c-tl"></div>
+      <div class="agy-boot-corner agy-boot-c-tr"></div>
+      <div class="agy-boot-corner agy-boot-c-bl"></div>
+      <div class="agy-boot-corner agy-boot-c-br"></div>
 
       <div id="agy-boot-hud-top" style="opacity:0; transition: opacity 0.4s ease;">
-        <div>
-          <div style="font-size:13px; font-weight:700; letter-spacing:0.18em; color:#ffffff;">ANTIGRAVITY</div>
-          <div style="font-size:8.5px; letter-spacing:0.24em; color:rgba(148,163,184,0.72); margin-top:2px;">SYNTHESIZE INTELLIGENCE</div>
-          <div id="agy-boot-clock" style="font-size:9px; letter-spacing:0.16em; color:#818cf8; margin-top:6px;">REV 2.26 • WEB PROFILE 00:00:01</div>
+        <div style="display:flex; flex-direction:column; gap:2px;">
+          <div style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:0.20em; color:#ecfeff;">
+            <span class="agy-boot-live-dot"></span>
+            <span>SYS // AQUAMARINE CORE</span>
+          </div>
+          <div id="agy-boot-clock" style="font-size:9px; letter-spacing:0.16em; color:rgba(94,234,212,0.75); margin-top:2px;">ANTIGRAVITY • PROFILE 00:00:01</div>
         </div>
         <div style="display:flex; align-items:center; gap:14px;">
-          <button id="agy-boot-sound-btn" type="button" style="background:transparent; border:1px solid rgba(255,255,255,0.16); color:rgba(226,232,240,0.85); padding:4px 9px; border-radius:4px; font-size:10px; letter-spacing:0.14em; cursor:pointer;">
+          <span id="agy-boot-top-stage" style="font-size:10px; letter-spacing:0.20em; color:#5eead4; font-weight:600;">01 // IGNITION</span>
+          <button id="agy-boot-sound-btn" type="button" style="background:rgba(13,148,136,0.14); border:1px solid rgba(45,212,191,0.42); color:#ccfbf1; padding:4px 10px; border-radius:6px; font-size:10px; letter-spacing:0.14em; cursor:pointer;">
             ${st.bootSound ? "SFX : ON" : "SFX : MUTE"}
           </button>
-          <button id="agy-boot-skip-btn" type="button" style="background:transparent; border:none; color:rgba(226,232,240,0.78); font-size:10.5px; letter-spacing:0.22em; cursor:pointer; padding:6px 4px;">
+          <button id="agy-boot-skip-btn" type="button" style="background:transparent; border:none; color:rgba(153,246,228,0.82); font-size:10.5px; letter-spacing:0.22em; cursor:pointer; padding:6px 4px;">
             SKIP ›
           </button>
         </div>
@@ -989,65 +1676,170 @@
       <div id="agy-boot-center"></div>
 
       <div id="agy-boot-hud-bottom" style="opacity:0; transition: opacity 0.4s ease;">
-        <div style="display:flex; align-items:center; gap:8px; min-width:220px;">
+        <div style="display:flex; align-items:center; gap:8px; min-width:230px;">
           <span class="agy-eq-bars"><i></i><i></i><i></i></span>
-          <span id="agy-boot-step-label" style="font-size:9.5px; letter-spacing:0.18em; color:rgba(203,213,225,0.78);">[ 01 / 06 ] AUTHORIZATION</span>
+          <span id="agy-boot-step-label" style="font-size:9.5px; letter-spacing:0.18em; color:rgba(204,251,241,0.85);">[ 01 / 06 ] AUTHORIZATION</span>
         </div>
-        <div style="display:flex; flex-direction:column; align-items:center; width:340px; max-width:44vw; position:relative;">
-          <div style="width:100%; height:1.5px; background:rgba(255,255,255,0.14); position:relative;">
-            <div id="agy-boot-bar-fill" style="width:16%; height:100%; background:#ffffff; box-shadow:0 0 8px rgba(255,255,255,0.8); transition: width 0.42s cubic-bezier(0.22,1,0.36,1);"></div>
-            <div id="agy-boot-neko" style="position:absolute; top:-24px; left:16%; transform:translateX(-50%); transition:left 0.42s cubic-bezier(0.22,1,0.36,1); animation:agyNekoHop 0.9s ease-in-out infinite alternate;">
-              ${MINI_NEKO_SVG}
-            </div>
+        <div style="display:flex; flex-direction:column; align-items:center; width:380px; max-width:46vw; position:relative; gap:6px;">
+          <canvas id="agy-boot-eq" width="380" height="42" style="width:100%; height:42px; pointer-events:none; display:block;"></canvas>
+          <div style="width:100%; height:2px; background:rgba(45,212,191,0.16); border-radius:999px; overflow:hidden; position:relative;">
+            <div id="agy-boot-bar-fill" style="width:16%; height:100%; background:linear-gradient(90deg, #06b6d4, #2dd4bf, #5eead4); box-shadow:0 0 12px rgba(45,212,191,0.9); transition: width 0.42s cubic-bezier(0.22,1,0.36,1);"></div>
           </div>
-          <div id="agy-boot-status-mid" style="font-size:9px; letter-spacing:0.22em; color:rgba(148,163,184,0.82); margin-top:8px;">AWAITING OPERATOR CONSENT</div>
+          <div id="agy-boot-status-mid" style="font-size:9px; letter-spacing:0.22em; color:rgba(94,234,212,0.80);">AWAITING OPERATOR CONSENT</div>
         </div>
-        <div style="min-width:220px; text-align:right; font-size:9.5px; letter-spacing:0.18em; color:rgba(148,163,184,0.75);">
-          ID CONFIRMED : <span style="color:#e2e8f0;">${st.operatorUid}</span>
+        <div style="min-width:230px; text-align:right; font-size:9.5px; letter-spacing:0.18em; color:rgba(153,246,228,0.72);">
+          ID CONFIRMED : <span style="color:#5eead4; font-weight:700;">${st.operatorUid}</span>
         </div>
       </div>
     `;
 		document.body.appendChild(overlay);
 
-		// Subtle cosmic starfield background inside boot screen
+		// Aquamarine cosmic nebula + orbital HUD grid + warp streaks + live voice equalizer
 		const starCanvas = overlay.querySelector("#agy-boot-stars");
+		const eqCanvas = overlay.querySelector("#agy-boot-eq");
+		const eqCtx = eqCanvas ? eqCanvas.getContext("2d") : null;
+		const freqBins = bootAnalyser
+			? new Uint8Array(bootAnalyser.frequencyBinCount)
+			: null;
 		if (starCanvas) {
 			const sctx = starCanvas.getContext("2d");
-			const sw = (starCanvas.width = window.innerWidth);
-			const sh = (starCanvas.height = window.innerHeight);
-			const bootStars = Array.from({ length: 120 }, () => ({
-				x: Math.random() * sw,
-				y: Math.random() * sh,
-				r: 0.5 + Math.random() * 1.5,
-				a: 0.15 + Math.random() * 0.7,
-				p: Math.random() * Math.PI * 2,
-				warm: Math.random() < 0.25,
-			}));
+			let sw = (starCanvas.width = window.innerWidth);
+			let sh = (starCanvas.height = window.innerHeight);
+			const bootParticles = Array.from({ length: 115 }, () => {
+				const angle = Math.random() * Math.PI * 2;
+				const dist = 0.04 + Math.random() * 0.65;
+				return {
+					angle,
+					dist,
+					speed: 0.0007 + Math.random() * 0.0018,
+					r: 0.6 + Math.random() * 2.1,
+					a: 0.18 + Math.random() * 0.72,
+					p: Math.random() * Math.PI * 2,
+					hueType: Math.random(),
+				};
+			});
+			let gridRot = 0;
 			const drawBootStars = () => {
 				if (!overlay.isConnected) return;
 				starRaf = requestAnimationFrame(drawBootStars);
-				if (!sctx) return;
-				sctx.clearRect(0, 0, sw, sh);
-				const grad = sctx.createRadialGradient(
-					sw * 0.56,
-					sh * 0.44,
-					10,
-					sw * 0.56,
-					sh * 0.44,
-					sw * 0.52,
-				);
-				grad.addColorStop(0, "rgba(38, 30, 56, 0.22)");
-				grad.addColorStop(0.6, "rgba(15, 18, 34, 0.10)");
-				grad.addColorStop(1, "rgba(3, 4, 8, 0)");
-				sctx.fillStyle = grad;
-				sctx.fillRect(0, 0, sw, sh);
-				for (const s of bootStars) {
-					s.p += 0.02;
-					sctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(s.p));
-					sctx.fillStyle = s.warm ? "#fde68a" : "#e2e8f0";
+				if (window.innerWidth !== sw || window.innerHeight !== sh) {
+					sw = starCanvas.width = window.innerWidth;
+					sh = starCanvas.height = window.innerHeight;
+				}
+				if (sctx) {
+					sctx.clearRect(0, 0, sw, sh);
+					const cx = sw * 0.5;
+					const cy = sh * 0.48;
+					const rad = Math.max(sw, sh) * 0.56;
+					const grad = sctx.createRadialGradient(cx, cy, 12, cx, cy, rad);
+					grad.addColorStop(0, "rgba(20, 184, 166, 0.22)");
+					grad.addColorStop(0.35, "rgba(6, 182, 212, 0.11)");
+					grad.addColorStop(0.72, "rgba(8, 47, 73, 0.06)");
+					grad.addColorStop(1, "rgba(2, 6, 10, 0)");
+					sctx.fillStyle = grad;
+					sctx.fillRect(0, 0, sw, sh);
+
+					// Giant faint orbital reticle HUD in backdrop
+					gridRot += 0.0022;
+					const hudR = Math.min(sw, sh) * 0.31;
+					sctx.save();
+					sctx.translate(cx, cy);
+					sctx.rotate(gridRot);
+					sctx.strokeStyle = "rgba(45, 212, 191, 0.13)";
+					sctx.lineWidth = 1;
 					sctx.beginPath();
-					sctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-					sctx.fill();
+					sctx.arc(0, 0, hudR, 0, Math.PI * 2);
+					sctx.stroke();
+					sctx.setLineDash([4, 10]);
+					sctx.strokeStyle = "rgba(34, 211, 238, 0.10)";
+					sctx.beginPath();
+					sctx.arc(0, 0, hudR * 0.84, 0, Math.PI * 2);
+					sctx.stroke();
+					sctx.setLineDash([]);
+					sctx.restore();
+
+					// Aquamarine cosmic particles + radial warp-speed streaks during sync/verify
+					const isWarp = currentStage === 3 || currentStage === 4;
+					const warpMul =
+						currentStage === 3 ? 6.5 : currentStage === 4 ? 3.2 : 1.0;
+					const scaleMax = Math.max(sw, sh) * 0.72;
+					for (const s of bootParticles) {
+						s.p += 0.025;
+						s.dist += s.speed * warpMul;
+						if (s.dist > 0.78) {
+							s.dist = 0.03 + Math.random() * 0.08;
+							s.angle = Math.random() * Math.PI * 2;
+						}
+						const px = cx + Math.cos(s.angle) * s.dist * scaleMax;
+						const py = cy + Math.sin(s.angle) * s.dist * scaleMax;
+						sctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(s.p));
+						const color =
+							s.hueType < 0.42
+								? "#2dd4bf"
+								: s.hueType < 0.76
+									? "#22d3ee"
+									: s.hueType < 0.92
+										? "#5eead4"
+										: "#ecfeff";
+						if (isWarp && s.dist > 0.1) {
+							const tailDist = Math.max(
+								0.02,
+								s.dist - 0.038 * (warpMul * 0.35),
+							);
+							const tx = cx + Math.cos(s.angle) * tailDist * scaleMax;
+							const ty = cy + Math.sin(s.angle) * tailDist * scaleMax;
+							sctx.strokeStyle = color;
+							sctx.lineWidth = s.r * 0.95;
+							sctx.beginPath();
+							sctx.moveTo(tx, ty);
+							sctx.lineTo(px, py);
+							sctx.stroke();
+						} else {
+							sctx.fillStyle = color;
+							sctx.beginPath();
+							sctx.arc(px, py, s.r, 0, Math.PI * 2);
+							sctx.fill();
+						}
+					}
+					sctx.globalAlpha = 1;
+				}
+
+				// Symmetrical glowing Aquamarine Audio Visualizer
+				if (eqCtx && eqCanvas) {
+					const ew = eqCanvas.width;
+					const eh = eqCanvas.height;
+					eqCtx.clearRect(0, 0, ew, eh);
+					if (bootAnalyser && freqBins) {
+						bootAnalyser.getByteFrequencyData(freqBins);
+					}
+					const halfBars = 18;
+					const totalBars = halfBars * 2;
+					const step = ew / totalBars;
+					const barW = Math.max(3, step * 0.56);
+					const baseT = performance.now() * 0.004;
+					for (let i = 0; i < totalBars; i++) {
+						const distFromCenter = Math.abs(i - (halfBars - 0.5)) / halfBars;
+						const env = Math.pow(Math.max(0.08, 1 - distFromCenter), 1.35);
+						const binIdx = Math.min(
+							(freqBins ? freqBins.length : 16) - 1,
+							Math.round(distFromCenter * 18) + 1,
+						);
+						const amp = freqBins ? freqBins[binIdx] / 255.0 : 0;
+						const breath = 0.09 + 0.05 * Math.sin(baseT + i * 0.45);
+						const hFrac = Math.min(1, (amp * 0.95 + breath) * env);
+						const hPx = Math.max(3, Math.round(hFrac * (eh - 4)));
+						const x = Math.round(i * step + (step - barW) * 0.5);
+						const y = Math.round((eh - hPx) * 0.5);
+						eqCtx.fillStyle =
+							distFromCenter < 0.28
+								? "#a7f3d0"
+								: distFromCenter < 0.62
+									? "#2dd4bf"
+									: "#06b6d4";
+						eqCtx.globalAlpha = 0.45 + 0.55 * env;
+						eqCtx.fillRect(x, y, barW, hPx);
+					}
+					eqCtx.globalAlpha = 1;
 				}
 			};
 			starRaf = requestAnimationFrame(drawBootStars);
@@ -1063,23 +1855,28 @@
 			if (clockEl) {
 				const secStr = String(bootSec % 60).padStart(2, "0");
 				const minStr = String(Math.floor(bootSec / 60)).padStart(2, "0");
-				clockEl.textContent = `REV 2.26 • WEB PROFILE 00:${minStr}:${secStr}`;
+				clockEl.textContent = `ANTIGRAVITY • PROFILE 00:${minStr}:${secStr}`;
 			}
 		}, 1000);
 
-		const finishBoot = (withIris = true) => {
+		const finishBoot = (withIris = true, { keepWelcome = false } = {}) => {
 			clearBootTimers();
+			if (syncInterval) {
+				clearInterval(syncInterval);
+				syncInterval = 0;
+			}
 			clearInterval(clockInterval);
 			if (starRaf) cancelAnimationFrame(starRaf);
 			if (bootKeyHandler)
 				window.removeEventListener("keydown", bootKeyHandler, true);
+			stopBootClip(0.07, keepWelcome);
 			overlay.style.transition =
-				"opacity 0.48s ease, background-color 0.3s ease";
-			overlay.style.backgroundColor = "#e2e8f0";
+				"opacity 0.52s ease, background-color 0.35s ease";
+			overlay.style.backgroundColor = "#083344";
 			overlay.style.opacity = "0";
 			setTimeout(() => {
 				if (overlay.isConnected) overlay.remove();
-			}, 500);
+			}, 540);
 			if (withIris) {
 				triggerSketchIrisReveal(true);
 			}
@@ -1089,7 +1886,7 @@
 			.querySelector("#agy-boot-skip-btn")
 			.addEventListener("click", () => {
 				playBootTone("click");
-				finishBoot(true);
+				finishBoot(true, { keepWelcome: false });
 			});
 
 		const soundBtn = overlay.querySelector("#agy-boot-sound-btn");
@@ -1098,136 +1895,194 @@
 			const nextSound = !cur.bootSound;
 			persistState({ ...cur, bootSound: nextSound });
 			soundBtn.textContent = nextSound ? "SFX : ON" : "SFX : MUTE";
-			if (nextSound) playBootTone("click");
+			if (!nextSound) {
+				stopBootClip(0.05, false);
+			} else {
+				const stageClipMap = [
+					"boot-ignition",
+					"boot-auth",
+					"boot-identity",
+					"boot-confirm",
+					"boot-verified",
+					"boot-welcome",
+				];
+				const key = stageClipMap[currentStage];
+				if (key) {
+					playBootClip(key, { keepOnExit: currentStage === 5 });
+				} else {
+					playBootTone("click");
+				}
+			}
 		});
 
 		const center = overlay.querySelector("#agy-boot-center");
 		const topHud = overlay.querySelector("#agy-boot-hud-top");
 		const botHud = overlay.querySelector("#agy-boot-hud-bottom");
+		const topStageLbl = overlay.querySelector("#agy-boot-top-stage");
 		const stepLbl = overlay.querySelector("#agy-boot-step-label");
 		const midLbl = overlay.querySelector("#agy-boot-status-mid");
 		const barFill = overlay.querySelector("#agy-boot-bar-fill");
-		const nekoEl = overlay.querySelector("#agy-boot-neko");
 
-		const setHudProgress = (stepStr, midStr, pct) => {
+		const setHudProgress = (topStr, stepStr, midStr, pct) => {
+			if (topStageLbl) topStageLbl.textContent = topStr;
 			if (stepLbl) stepLbl.textContent = stepStr;
 			if (midLbl) midLbl.textContent = midStr;
 			if (barFill) barFill.style.width = pct + "%";
-			if (nekoEl) nekoEl.style.left = pct + "%";
 		};
 
 		const goStage = (stage) => {
 			clearBootTimers();
+			if (syncInterval) {
+				clearInterval(syncInterval);
+				syncInterval = 0;
+			}
 			currentStage = stage;
 
 			if (stage === 0) {
+				topHud.style.opacity = "1";
+				botHud.style.opacity = "1";
+				setHudProgress(
+					"01 // IGNITION",
+					"[ 01 / 06 ] IGNITION",
+					"AQUAMARINE KERNEL ONLINE",
+					10,
+				);
 				center.innerHTML = `
-          <div style="display:flex; flex-direction:column; align-items:center; animation:agyBootFadeIn 0.55s ease;">
-            ${AGY_LOGO_SVG(46)}
-            <div style="margin-top:16px; font-size:13.5px; font-weight:600; letter-spacing:0.34em; color:#f8fafc;">ANTIGRAVITY</div>
-            <div style="margin-top:5px; font-size:8px; letter-spacing:0.28em; color:rgba(148,163,184,0.68);">SYNTHESIZED INTELLIGENCE</div>
+          <div style="display:flex; flex-direction:column; align-items:center; text-align:center; animation:agyBootFadeIn 0.5s ease;">
+            <div style="position:relative; width:176px; height:176px; display:flex; align-items:center; justify-content:center;">
+              <div class="agy-boot-flare"></div>
+              <svg width="176" height="176" viewBox="0 0 176 176" style="position:absolute; inset:0; animation:agyOrbitSpin 7s linear infinite;">
+                <circle cx="88" cy="88" r="78" stroke="rgba(45,212,191,0.22)" stroke-width="1" stroke-dasharray="5 6" fill="none"/>
+                <path d="M 88 10 A 78 78 0 0 1 164 76" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                <path d="M 88 166 A 78 78 0 0 1 12 100" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                <circle cx="88" cy="10" r="3.5" fill="#a7f3d0"/>
+              </svg>
+              <svg width="132" height="132" viewBox="0 0 132 132" style="position:absolute; animation:agyOrbitSpinRev 5s linear infinite;">
+                <circle cx="66" cy="66" r="56" stroke="rgba(94,234,212,0.28)" stroke-width="1" stroke-dasharray="2 7" fill="none"/>
+              </svg>
+              <div style="z-index:2; animation:agyLogoPulse 1.2s ease-in-out infinite alternate;">
+                ${AGY_LOGO_SVG(54)}
+              </div>
+            </div>
+            <div style="margin-top:16px; font-size:15px; font-weight:700; letter-spacing:0.36em; color:#f0fdfa; text-shadow:0 0 18px rgba(45,212,191,0.55);">ANTIGRAVITY</div>
+            <div style="margin-top:6px; font-size:9px; letter-spacing:0.30em; color:#5eead4;">SYNTHESIZE INTELLIGENCE</div>
           </div>
         `;
-				bootTimers.push(setTimeout(() => goStage(1), 1350));
+				playBootClip("boot-ignition", { fallbackKind: "click" });
+				bootTimers.push(setTimeout(() => goStage(1), 900));
 			} else if (stage === 1) {
 				topHud.style.opacity = "1";
 				botHud.style.opacity = "1";
 				setHudProgress(
-					"[ 01 / 06 ] AUTHORIZATION",
+					"02 // AUTH REQUEST",
+					"[ 02 / 06 ] AUTHORIZATION",
 					"AWAITING OPERATOR CONSENT",
-					18,
+					22,
 				);
 				center.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; text-align:center; animation:agyBootFadeIn 0.35s ease;">
-            <div style="font-size:22px; font-weight:400; letter-spacing:0.18em; color:#f8fafc;">YÊU CẦU QUYỀN TRUY CẬP</div>
-            <div style="font-size:9.5px; letter-spacing:0.28em; color:rgba(148,163,184,0.75); margin-top:10px;">ACCESS PERMISSION REQUIRED</div>
-            <button id="agy-boot-action-btn" type="button" class="agy-boot-tactical-btn" style="margin-top:32px;">
+            <div style="font-size:24px; font-weight:600; letter-spacing:0.20em; color:#f0fdfa; text-shadow:0 0 24px rgba(45,212,191,0.45);">YÊU CẦU QUYỀN TRUY CẬP</div>
+            <div style="font-size:10px; letter-spacing:0.28em; color:#5eead4; margin-top:10px;">ACCESS PERMISSION REQUIRED</div>
+            <button id="agy-boot-action-btn" type="button" class="agy-boot-tactical-btn agy-boot-btn-primary" style="margin-top:34px;">
               <span>CẤP QUYỀN</span>
-              <span style="opacity:0.45; margin:0 8px;">·</span>
+              <span style="opacity:0.55; margin:0 10px;">·</span>
               <span>GRANT ACCESS</span>
             </button>
-            <div style="font-size:9.5px; letter-spacing:0.14em; color:rgba(148,163,184,0.52); margin-top:16px;">
+            <div style="font-size:9.5px; letter-spacing:0.14em; color:rgba(153,246,228,0.62); margin-top:18px;">
               Nhấn Enter / Space hoặc bấm nút để tiếp tục
             </div>
           </div>
         `;
+				playBootClip("boot-auth", { fallbackKind: "click" });
 				const btn = center.querySelector("#agy-boot-action-btn");
 				btn.addEventListener("click", () => {
-					playBootTone("click");
 					goStage(2);
 				});
 				if (autoMode) {
 					bootTimers.push(
 						setTimeout(() => {
-							playBootTone("click");
 							goStage(2);
-						}, 850),
+						}, 5200),
 					);
 				}
 			} else if (stage === 2) {
 				setHudProgress(
-					"[ 02 / 06 ] IDENTITY CHECK",
+					"03 // IDENTITY",
+					"[ 03 / 06 ] IDENTITY CHECK",
 					`UID ${st.operatorUid} / LEVEL ∞ READY`,
-					38,
+					42,
 				);
 				center.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; text-align:center; animation:agyBootFadeIn 0.35s ease;">
-            <div style="font-size:22px; font-weight:400; letter-spacing:0.18em; color:#f8fafc;">XÁC MINH DANH TÍNH</div>
-            <div style="font-size:9.5px; letter-spacing:0.28em; color:rgba(148,163,184,0.75); margin-top:10px;">IDENTITY VERIFICATION</div>
+            <div style="font-size:24px; font-weight:600; letter-spacing:0.20em; color:#f0fdfa; text-shadow:0 0 22px rgba(45,212,191,0.45);">XÁC MINH DANH TÍNH</div>
+            <div style="font-size:10px; letter-spacing:0.28em; color:#5eead4; margin-top:10px;">IDENTITY VERIFICATION</div>
 
-            <div style="margin-top:28px; width:310px; display:flex; flex-direction:column; gap:10px; font-size:10.5px; letter-spacing:0.14em;">
-              <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:5px;">
-                <span style="color:rgba(148,163,184,0.68);">TÊN TRUY CẬP / OPERATOR</span>
-                <span style="color:#ffffff; font-weight:700;">${st.operatorName}</span>
+            <div class="agy-boot-id-card">
+              <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(45,212,191,0.18); padding-bottom:7px;">
+                <span style="color:rgba(153,246,228,0.72);">TÊN TRUY CẬP / OPERATOR</span>
+                <span style="color:#5eead4; font-weight:700;">${st.operatorName}</span>
               </div>
-              <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:5px;">
-                <span style="color:rgba(148,163,184,0.68);">MÃ ĐỊNH DANH / UID</span>
-                <span style="color:#ffffff; font-weight:700;">${st.operatorUid}</span>
+              <div style="display:flex; justify-content:space-between; border-bottom:1px solid rgba(45,212,191,0.18); padding-bottom:7px;">
+                <span style="color:rgba(153,246,228,0.72);">MÃ ĐỊNH DANH / UID</span>
+                <span style="color:#99f6e4; font-weight:700;">${st.operatorUid}</span>
               </div>
               <div style="display:flex; justify-content:space-between;">
-                <span style="color:rgba(148,163,184,0.68);">CẤP QUYỀN / LEVEL</span>
-                <span style="color:#c084fc; font-weight:700;">∞</span>
+                <span style="color:rgba(153,246,228,0.72);">CẤP QUYỀN / LEVEL</span>
+                <span style="color:#22d3ee; font-weight:700; text-shadow:0 0 10px rgba(34,211,238,0.85);">∞</span>
               </div>
             </div>
 
-            <button id="agy-boot-action-btn" type="button" class="agy-boot-tactical-btn" style="margin-top:28px;">
+            <button id="agy-boot-action-btn" type="button" class="agy-boot-tactical-btn" style="margin-top:26px;">
               <span>XÁC NHẬN</span>
-              <span style="opacity:0.45; margin:0 8px;">·</span>
+              <span style="opacity:0.45; margin:0 10px;">·</span>
               <span>CONFIRM IDENTITY</span>
             </button>
-            <div style="font-size:9.5px; letter-spacing:0.14em; color:rgba(148,163,184,0.52); margin-top:16px;">
+            <div style="font-size:9.5px; letter-spacing:0.14em; color:rgba(153,246,228,0.62); margin-top:16px;">
               Nhấn Enter / Space hoặc bấm nút để xác nhận
             </div>
           </div>
         `;
+				playBootClip("boot-identity", { fallbackKind: "scan" });
 				const btn = center.querySelector("#agy-boot-action-btn");
 				btn.addEventListener("click", () => {
-					playBootTone("scan");
 					goStage(3);
 				});
 				if (autoMode) {
 					bootTimers.push(
 						setTimeout(() => {
-							playBootTone("scan");
 							goStage(3);
-						}, 900),
+						}, 2450),
 					);
 				}
 			} else if (stage === 3) {
 				setHudProgress(
+					"04 // NEURAL SYNC",
 					"[ 04 / 06 ] PERMISSION STREAM",
-					"STREAMING CLEARANCE KEYS",
-					66,
+					"SYNCHRONIZING SOVEREIGN CLEARANCE",
+					72,
 				);
 				center.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; width:100%; animation:agyBootFadeIn 0.3s ease;">
-            <div id="agy-stream-title" style="font-size:21px; font-weight:400; letter-spacing:0.18em; color:#f8fafc;">ĐANG TIẾP NHẬN YÊU CẦU</div>
-            <div id="agy-stream-sub" style="font-size:9.5px; letter-spacing:0.28em; color:rgba(148,163,184,0.75); margin-top:9px;">ACCESS REQUEST RECEIVED</div>
-            <div style="margin-top:28px; animation:agyLogoPulse 1.2s ease-in-out infinite alternate;">
-              ${AGY_LOGO_SVG(54)}
+            <div id="agy-stream-title" style="font-size:22px; font-weight:600; letter-spacing:0.20em; color:#f0fdfa; text-shadow:0 0 22px rgba(45,212,191,0.48);">ĐANG TIẾP NHẬN YÊU CẦU</div>
+            <div id="agy-stream-sub" style="font-size:10px; letter-spacing:0.28em; color:#5eead4; margin-top:9px;">ACCESS REQUEST RECEIVED</div>
+            <div style="position:relative; width:188px; height:188px; margin-top:22px; display:flex; align-items:center; justify-content:center;">
+              <div class="agy-boot-flare"></div>
+              <svg width="188" height="188" viewBox="0 0 188 188" style="position:absolute; inset:0; animation:agyOrbitSpin 3.4s linear infinite;">
+                <circle cx="94" cy="94" r="84" stroke="rgba(45,212,191,0.22)" stroke-width="1.2" stroke-dasharray="4 7" fill="none"/>
+                <path d="M 94 10 A 84 84 0 0 1 178 94" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path d="M 94 178 A 84 84 0 0 1 10 94" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              </svg>
+              <svg width="136" height="136" viewBox="0 0 136 136" style="position:absolute; animation:agyOrbitSpinRev 2.5s linear infinite;">
+                <circle cx="68" cy="68" r="58" stroke="rgba(94,234,212,0.34)" stroke-width="1.2" stroke-dasharray="14 8" fill="none"/>
+                <circle cx="68" cy="10" r="3" fill="#a7f3d0"/>
+              </svg>
+              <div style="z-index:2; animation:agyLogoPulse 0.9s ease-in-out infinite alternate;">
+                ${AGY_LOGO_SVG(56)}
+              </div>
             </div>
-            <div style="margin-top:16px; font-size:8.5px; letter-spacing:0.38em; color:rgba(148,163,184,0.55);">A N T I G R A V I T Y</div>
-            <div style="position:fixed; right:36px; top:44%; display:flex; flex-direction:column; gap:5px; font-size:8.5px; letter-spacing:0.16em; color:rgba(148,163,184,0.48); text-align:right;">
+            <div id="agy-boot-sync-pct" style="margin-top:14px; font-size:11px; font-weight:700; letter-spacing:0.26em; color:#5eead4; text-shadow:0 0 12px rgba(45,212,191,0.75);">SYNC 0%</div>
+            <div style="margin-top:5px; font-size:8.5px; letter-spacing:0.38em; color:rgba(153,246,228,0.58);">A N T I G R A V I T Y</div>
+            <div style="position:fixed; right:36px; top:42%; display:flex; flex-direction:column; gap:5px; font-size:8.5px; letter-spacing:0.16em; color:rgba(94,234,212,0.56); text-align:right;">
               <div>0xC002 :: READ</div>
               <div>0xE847 :: READ</div>
               <div>0x1A19 :: READ</div>
@@ -1237,64 +2092,97 @@
             </div>
           </div>
         `;
+				playBootClip("boot-confirm", { fallbackKind: "verify" });
+				const syncStart = performance.now();
+				syncInterval = setInterval(() => {
+					const pctEl = center.querySelector("#agy-boot-sync-pct");
+					if (!pctEl) return;
+					const p = Math.min(
+						100,
+						Math.round(((performance.now() - syncStart) / 3450) * 100),
+					);
+					pctEl.textContent = `SYNC ${p}%`;
+				}, 65);
 				bootTimers.push(
 					setTimeout(() => {
 						const tEl = center.querySelector("#agy-stream-title");
 						const sEl = center.querySelector("#agy-stream-sub");
 						if (tEl) tEl.textContent = "BẮT ĐẦU ĐỌC QUYỀN HẠN";
 						if (sEl) sEl.textContent = "PERMISSION READ STARTED";
-					}, 620),
+					}, 1350),
 				);
 				bootTimers.push(
 					setTimeout(() => {
-						playBootTone("verify");
 						goStage(4);
-					}, 1450),
+					}, 3600),
 				);
 			} else if (stage === 4) {
-				setHudProgress("[ 05 / 06 ] VERIFY", "PERMISSION AUTHORIZED", 86);
+				setHudProgress(
+					"05 // CLEARANCE OK",
+					"[ 05 / 06 ] VERIFY",
+					"SOVEREIGN CLEARANCE • VERIFIED",
+					88,
+				);
 				center.innerHTML = `
-          <div style="position:relative; width:250px; height:250px; display:flex; align-items:center; justify-content:center; animation:agyBootFadeIn 0.3s ease;">
-            <svg width="250" height="250" viewBox="0 0 250 250" style="position:absolute; inset:0; animation:agyOrbitSpin 5.5s linear infinite;">
-              <circle cx="125" cy="125" r="106" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="4 6" fill="none"/>
-              <path d="M 125 19 A 106 106 0 0 1 231 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none"/>
-              <path d="M 165 223 A 106 106 0 0 1 19 125" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none"/>
-              <circle cx="231" cy="125" r="3.5" fill="#ffffff"/>
+          <div style="position:relative; width:276px; height:276px; display:flex; align-items:center; justify-content:center; animation:agyBootFadeIn 0.3s ease;">
+            <svg width="276" height="276" viewBox="0 0 276 276" style="position:absolute; inset:0; animation:agyOrbitSpin 6.5s linear infinite; filter:drop-shadow(0 0 12px rgba(45,212,191,0.45));">
+              <circle cx="138" cy="138" r="126" stroke="rgba(45,212,191,0.28)" stroke-width="1" stroke-dasharray="3 6" fill="none"/>
+              <circle cx="138" cy="138" r="114" stroke="rgba(34,211,238,0.22)" stroke-width="1" fill="none"/>
+              <path d="M 138 24 A 114 114 0 0 1 252 138" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <path d="M 138 252 A 114 114 0 0 1 24 138" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              <polygon points="138,32 230,85 230,191 138,244 46,191 46,85" stroke="rgba(94,234,212,0.52)" stroke-width="1.3" fill="none"/>
+              <circle cx="138" cy="24" r="4" fill="#a7f3d0"/>
+              <circle cx="138" cy="252" r="4" fill="#2dd4bf"/>
             </svg>
-            <div style="text-align:center; z-index:2;">
-              <div style="font-size:13.5px; letter-spacing:0.18em; color:#ffffff;">HOÀN TẤT · ĐÃ XÁC THỰC</div>
-              <div style="font-size:8.5px; letter-spacing:0.24em; color:rgba(148,163,184,0.72); margin-top:7px;">READ COMPLETE · VERIFIED</div>
+            <svg width="228" height="228" viewBox="0 0 228 228" style="position:absolute; animation:agyOrbitSpinRev 8s linear infinite;">
+              <polygon points="114,16 199,65 199,163 114,212 29,163 29,65" stroke="rgba(34,211,238,0.38)" stroke-width="1.2" fill="none"/>
+              <polygon points="114,22 194,160 34,160" stroke="rgba(45,212,191,0.34)" stroke-width="1.1" fill="none"/>
+              <polygon points="114,206 194,68 34,68" stroke="rgba(52,211,153,0.34)" stroke-width="1.1" fill="none"/>
+            </svg>
+            <div style="text-align:center; z-index:2; min-width:max-content; white-space:nowrap; background:rgba(3,18,24,0.84); border:1px solid rgba(45,212,191,0.45); border-radius:10px; padding:12px 26px; box-shadow:0 0 26px rgba(45,212,191,0.28);">
+              <div style="font-size:14px; font-weight:700; letter-spacing:0.18em; color:#f0fdfa; white-space:nowrap;">HOÀN TẤT · ĐÃ XÁC THỰC</div>
+              <div style="font-size:8.5px; letter-spacing:0.24em; color:#5eead4; margin-top:6px; white-space:nowrap;">SOVEREIGN CLEARANCE · VERIFIED</div>
             </div>
           </div>
         `;
+				playBootClip("boot-verified", { fallbackKind: "welcome" });
 				bootTimers.push(
 					setTimeout(() => {
-						playBootTone("welcome");
 						goStage(5);
-					}, 1200),
+					}, 2650),
 				);
 			} else if (stage === 5) {
 				setHudProgress(
+					"06 // OPERATOR SESSION",
 					"[ 06 / 06 ] WELCOME",
 					`${st.operatorName} SESSION ACTIVE`,
 					100,
 				);
 				center.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:center; text-align:center; animation:agyBootFadeIn 0.38s ease;">
-            <div style="font-size:11px; font-weight:600; letter-spacing:0.28em; color:rgba(226,232,240,0.88);">WELCOME TO</div>
-            <div style="margin-top:12px; background:#ffffff; color:#030408; padding:7px 26px; font-size:15px; font-weight:800; letter-spacing:0.26em; box-shadow:0 0 28px rgba(255,255,255,0.35);">
+            <div style="font-size:11px; font-weight:700; letter-spacing:0.32em; color:#5eead4;">WELCOME TO</div>
+            <div class="agy-boot-welcome-pill">
               ANTIGRAVITY
             </div>
-            <div style="margin-top:24px;">
-              ${AGY_LOGO_SVG(34)}
+            <div style="position:relative; width:148px; height:84px; margin-top:20px; display:flex; align-items:center; justify-content:center;">
+              <div class="agy-boot-flare"></div>
+              <div style="z-index:2; animation:agyLogoPulse 1.1s ease-in-out infinite alternate;">
+                ${AGY_LOGO_SVG(42)}
+              </div>
             </div>
-            <div style="margin-top:14px; font-size:8.5px; letter-spacing:0.38em; color:rgba(148,163,184,0.55);">A N T I G R A V I T Y</div>
-            <div style="margin-top:12px; font-size:9.5px; letter-spacing:0.22em; color:rgba(203,213,225,0.85);">
-              CHÀO MỪNG ${st.operatorName} • SESSION READY
+            <div style="margin-top:8px; font-size:9px; letter-spacing:0.42em; color:rgba(153,246,228,0.62);">A N T I G R A V I T Y</div>
+            <div style="margin-top:12px; font-size:10px; font-weight:600; letter-spacing:0.24em; color:#99f6e4;">
+              CHÀO MỪNG ${st.operatorName} • ALL SYSTEMS READY
             </div>
           </div>
         `;
-				bootTimers.push(setTimeout(() => finishBoot(true), 1280));
+				playBootClip("boot-welcome", {
+					keepOnExit: true,
+					fallbackKind: "welcome",
+				});
+				bootTimers.push(
+					setTimeout(() => finishBoot(true, { keepWelcome: true }), 3000),
+				);
 			}
 		};
 
@@ -1304,7 +2192,7 @@
 				e.preventDefault();
 				e.stopPropagation();
 				playBootTone("click");
-				finishBoot(true);
+				finishBoot(true, { keepWelcome: false });
 			} else if (
 				(e.key === "Enter" || e.key === " ") &&
 				(currentStage === 1 || currentStage === 2)
@@ -1312,10 +2200,8 @@
 				e.preventDefault();
 				e.stopPropagation();
 				if (currentStage === 1) {
-					playBootTone("click");
 					goStage(2);
 				} else {
-					playBootTone("scan");
 					goStage(3);
 				}
 			}
@@ -1399,9 +2285,17 @@
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
+      @keyframes agyOrbitSpinRev {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
       @keyframes agyLogoPulse {
-        from { transform: scale(0.96); filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35)); }
-        to { transform: scale(1.04); filter: drop-shadow(0 0 20px rgba(192, 132, 252, 0.65)); }
+        from { transform: scale(0.96); filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.45)); }
+        to { transform: scale(1.05); filter: drop-shadow(0 0 24px rgba(45, 212, 191, 0.85)); }
+      }
+      @keyframes agyDotPulse {
+        0%, 100% { opacity: 0.45; box-shadow: 0 0 4px #2dd4bf; }
+        50% { opacity: 1; box-shadow: 0 0 12px #5eead4; }
       }
       @keyframes agyNekoHop {
         from { transform: translateX(-50%) translateY(0px); }
@@ -1409,7 +2303,7 @@
       }
       @keyframes agySweepBeam {
         0% { transform: translateX(-120%) rotate(25deg); opacity: 0; }
-        25% { opacity: 0.55; }
+        25% { opacity: 0.50; }
         65% { transform: translateX(220%) rotate(25deg); opacity: 0; }
         100% { transform: translateX(220%) rotate(25deg); opacity: 0; }
       }
@@ -1484,33 +2378,63 @@
         transition: opacity 0.28s ease;
         filter: drop-shadow(0 0 3px rgba(192, 132, 252, 0.45));
       }
+      .agy-shell [data-agy-native-greeting="1"] {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
       #agy-hero-greeting {
         position: absolute;
         z-index: 4;
         left: calc(var(--agy-sidebar-w, 256px) + (100% - var(--agy-sidebar-w, 256px)) * 0.5);
-        top: 50%;
+        top: 48%;
         transform: translate(-50%, -50%);
         pointer-events: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 20px 8px 14px;
+        border-radius: 9999px;
+        background: rgba(12, 10, 22, 0.56);
+        border: 1px solid ${mainTheme.borderColor || "rgba(251, 191, 36, 0.34)"};
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.52), 0 0 18px ${mainTheme.glow || "rgba(34, 211, 238, 0.22)"};
         color: #ffffff;
-        font-size: 21px;
+        font-size: 20px;
         font-weight: 500;
         letter-spacing: -0.01em;
         text-align: center;
         white-space: nowrap;
         max-width: 82%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 0 28px rgba(10, 11, 26, 0.85);
+        overflow: visible;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
         transition: opacity 0.22s ease;
       }
+      #agy-hero-greeting .agy-hero-santa {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+      }
+      #agy-hero-greeting .agy-hero-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #agy-hero-greeting .agy-hero-name {
+        color: #fde047;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-shadow: 0 0 12px rgba(253, 224, 71, 0.6), 0 2px 8px rgba(0, 0, 0, 0.9);
+      }
 
-      /* Boot OS Overlay Styling */
+      /* Boot OS Overlay Styling (Aquamarine / Lam Ngọc Sci-Fi HUD) */
       #agy-boot-overlay {
         position: fixed;
         inset: 0;
         z-index: 99995;
-        background: #030408;
-        color: #f8fafc;
+        background: radial-gradient(ellipse at 50% 48%, #041d26 0%, #020c12 52%, #020508 100%);
+        color: #f0fdfa;
         font-family: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'Segoe UI', system-ui, sans-serif;
         display: flex;
         align-items: center;
@@ -1531,25 +2455,58 @@
         left: -20%;
         width: 18%;
         height: 180%;
-        background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.09) 50%, transparent 100%);
+        background: linear-gradient(90deg, transparent 0%, rgba(45, 212, 191, 0.10) 50%, transparent 100%);
         pointer-events: none;
         animation: agySweepBeam 4.5s ease-in-out infinite;
       }
+      .agy-boot-corner {
+        position: fixed;
+        width: 22px;
+        height: 22px;
+        pointer-events: none;
+        z-index: 4;
+        border-color: rgba(45, 212, 191, 0.58);
+        border-style: solid;
+        border-width: 0;
+      }
+      .agy-boot-c-tl { top: 14px; left: 16px; border-top-width: 1.5px; border-left-width: 1.5px; }
+      .agy-boot-c-tr { top: 14px; right: 16px; border-top-width: 1.5px; border-right-width: 1.5px; }
+      .agy-boot-c-bl { bottom: 14px; left: 16px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+      .agy-boot-c-br { bottom: 14px; right: 16px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+      .agy-boot-live-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: #2dd4bf;
+        animation: agyDotPulse 1.6s ease-in-out infinite;
+      }
+      .agy-boot-flare {
+        position: absolute;
+        width: 300px;
+        height: 2px;
+        background: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.45) 24%, #a7f3d0 50%, rgba(45, 212, 191, 0.45) 76%, transparent 100%);
+        box-shadow: 0 0 18px rgba(45, 212, 191, 0.72);
+        pointer-events: none;
+        z-index: 1;
+      }
       #agy-boot-hud-top {
         position: absolute;
-        top: 24px;
-        left: 28px;
-        right: 28px;
+        top: 22px;
+        left: 34px;
+        right: 34px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(45, 212, 191, 0.18);
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         z-index: 3;
       }
       #agy-boot-hud-bottom {
         position: absolute;
-        bottom: 24px;
-        left: 28px;
-        right: 28px;
+        bottom: 22px;
+        left: 34px;
+        right: 34px;
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
@@ -1564,20 +2521,62 @@
         width: 100%;
       }
       .agy-boot-tactical-btn {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.32);
-        color: #ffffff;
-        padding: 11px 28px;
-        font-size: 10.5px;
-        font-weight: 600;
-        letter-spacing: 0.20em;
+        background: rgba(6, 78, 92, 0.28);
+        border: 1px solid rgba(45, 212, 191, 0.58);
+        border-radius: 10px;
+        color: #ecfeff;
+        padding: 12px 32px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
         cursor: pointer;
+        box-shadow: 0 0 22px rgba(45, 212, 191, 0.24), inset 0 0 12px rgba(34, 211, 238, 0.10);
         transition: all 0.18s ease;
       }
       .agy-boot-tactical-btn:hover {
-        background: #ffffff;
-        color: #030408;
-        box-shadow: 0 0 24px rgba(255, 255, 255, 0.35);
+        background: linear-gradient(90deg, #06b6d4 0%, #2dd4bf 55%, #34d399 100%);
+        color: #02181c;
+        border-color: #99f6e4;
+        box-shadow: 0 0 30px rgba(45, 212, 191, 0.65);
+        transform: translateY(-1px);
+      }
+      .agy-boot-tactical-btn.agy-boot-btn-primary {
+        background: linear-gradient(90deg, #0891b2 0%, #06b6d4 30%, #2dd4bf 70%, #34d399 100%);
+        border-color: rgba(167, 243, 208, 0.85);
+        color: #021c22;
+        box-shadow: 0 0 28px rgba(45, 212, 191, 0.52), 0 0 54px rgba(6, 182, 212, 0.28);
+      }
+      .agy-boot-tactical-btn.agy-boot-btn-primary:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 0 36px rgba(94, 234, 212, 0.78), 0 0 64px rgba(6, 182, 212, 0.42);
+      }
+      .agy-boot-id-card {
+        margin-top: 26px;
+        width: 360px;
+        max-width: 88vw;
+        padding: 16px 20px;
+        border-radius: 10px;
+        background: linear-gradient(155deg, rgba(6, 44, 54, 0.72) 0%, rgba(2, 14, 20, 0.88) 100%);
+        border: 1px solid rgba(45, 212, 191, 0.52);
+        box-shadow: 0 0 30px rgba(6, 182, 212, 0.22), inset 0 1px 0 rgba(167, 243, 208, 0.32);
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+      }
+      .agy-boot-welcome-pill {
+        margin-top: 12px;
+        background: linear-gradient(160deg, rgba(6, 40, 48, 0.88) 0%, rgba(2, 16, 22, 0.94) 100%);
+        color: #f0fdfa;
+        border: 1.5px solid #2dd4bf;
+        border-radius: 10px;
+        padding: 9px 34px;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.30em;
+        text-shadow: 0 0 16px rgba(94, 234, 212, 0.8);
+        box-shadow: 0 0 30px rgba(45, 212, 191, 0.50), inset 0 0 16px rgba(34, 211, 238, 0.18);
       }
       .agy-eq-bars {
         display: inline-flex;
@@ -1589,12 +2588,12 @@
         display: block;
         width: 2px;
         height: 10px;
-        background: #60a5fa;
+        background: #22d3ee;
         transform-origin: bottom;
         animation: agyEqBounce 0.8s ease-in-out infinite;
       }
-      .agy-eq-bars i:nth-child(2) { animation-delay: 0.2s; background: #c084fc; }
-      .agy-eq-bars i:nth-child(3) { animation-delay: 0.4s; }
+      .agy-eq-bars i:nth-child(2) { animation-delay: 0.2s; background: #2dd4bf; }
+      .agy-eq-bars i:nth-child(3) { animation-delay: 0.4s; background: #34d399; }
 
       /* Keep transparent scrollers on GPU composited-scrolling layers */
       .agy-shell .overflow-y-auto {
@@ -1660,43 +2659,46 @@
 			"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M2 20 L2 6 Q2 2 6 2 L20 2' stroke='%23fbbf24' stroke-width='1.5' fill='none' opacity='0.65'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23fbbf24' opacity='0.75'/%3E%3C/svg%3E";
 		const cornerFiligreeUrl = bubbleTheme.cornerSvg || defaultCornerSvg;
 
+		const bubbleIsTallCharacter =
+			!bubbleTheme.isOrnament ||
+			bubbleTheme.stickerLeft !== undefined ||
+			Number(bubbleTheme.stickerH || 0) >= 48 ||
+			Math.abs(Number(bubbleTheme.stickerTop || 0)) >= 32;
+		const bubbleAlignOrigin =
+			bubbleTheme.stickerLeft !== undefined ? "bottom left" : "bottom right";
+		const bubblePosRule =
+			bubbleTheme.stickerLeft !== undefined
+				? `left: ${bubbleTheme.stickerLeft}px;`
+				: `right: ${bubbleTheme.stickerRight}px;`;
+		const bubblePadTop = bubbleIsTallCharacter
+			? Math.max(44, Math.abs(Number(bubbleTheme.stickerTop || 0)) + 8)
+			: 18;
 		const bubbleStickerCss = bubbleTheme.sticker
-			? bubbleTheme.isOrnament
-				? `
+			? `
       .group\\/user-input-step {
-        padding-top: 18px !important;
+        padding-top: ${bubbleIsTallCharacter ? 12 : bubblePadTop}px !important;
       }
+      ${
+				bubbleIsTallCharacter
+					? `
+      .agy-shell .agy-user-bubble-frame {
+        margin-top: ${bubblePadTop - 8}px !important;
+      }
+      `
+					: ""
+			}
       .agy-user-bubble-frame::before {
         content: "";
         position: absolute;
         top: ${bubbleTheme.stickerTop}px;
-        right: ${bubbleTheme.stickerRight}px;
+        ${bubblePosRule}
         width: ${bubbleTheme.stickerW}px;
         height: ${bubbleTheme.stickerH}px;
         background-image: url("${bubbleTheme.sticker}");
         background-size: contain;
-        background-position: center;
+        background-position: ${bubbleIsTallCharacter ? "bottom center" : "center"};
         background-repeat: no-repeat;
-        z-index: 25;
-        pointer-events: none;
-        transition: transform 0.2s ease;
-      }
-    `
-				: `
-      .group\\/user-input-step {
-        padding-top: ${Math.max(36, Math.abs(bubbleTheme.stickerTop) + 8)}px !important;
-      }
-      .agy-user-bubble-frame::before {
-        content: "";
-        position: absolute;
-        top: ${bubbleTheme.stickerTop}px;
-        right: ${bubbleTheme.stickerRight}px;
-        width: ${bubbleTheme.stickerW}px;
-        height: ${bubbleTheme.stickerH}px;
-        background-image: url("${bubbleTheme.sticker}");
-        background-size: contain;
-        background-position: bottom center;
-        background-repeat: no-repeat;
+        ${bubbleIsTallCharacter ? "filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.72));" : ""}
         z-index: 25;
         pointer-events: none;
         transition: transform 0.2s ease;
@@ -1706,9 +2708,11 @@
       .agy-user-bubble-frame::before { display: none !important; }
     `;
 
-		const showInputSticker = st.inputStyle !== "minimal" && bubbleTheme.sticker;
+		const mascotCfg = resolveMascotConfig(st, bubbleTheme, mainTheme);
+		const showInputSticker =
+			st.inputStyle !== "minimal" && Boolean(mascotCfg.compUrl);
 		const inputStickerCss = showInputSticker
-			? bubbleTheme.isOrnament
+			? mascotCfg.compIsOrnament
 				? `
       .surface-composer {
         margin-top: 16px !important;
@@ -1717,11 +2721,11 @@
       .surface-composer::before {
         content: "";
         position: absolute;
-        top: ${bubbleTheme.stickerTop}px;
-        right: 16px;
-        width: ${bubbleTheme.stickerW + 8}px;
-        height: ${bubbleTheme.stickerH + 2}px;
-        background-image: url("${bubbleTheme.sticker}");
+        top: ${mascotCfg.compTop}px;
+        right: ${mascotCfg.compRight}px;
+        width: ${mascotCfg.compW + 8}px;
+        height: ${mascotCfg.compH + 2}px;
+        background-image: url("${mascotCfg.compUrl}");
         background-size: contain;
         background-position: center;
         background-repeat: no-repeat;
@@ -1746,28 +2750,90 @@
     `
 				: `
       .surface-composer {
-        margin-top: 28px !important;
+        margin-top: ${Math.max(28, Math.abs(mascotCfg.compTop) - 8)}px !important;
         overflow: visible !important;
       }
       .surface-composer::before {
         content: "";
         position: absolute;
-        top: ${bubbleTheme.stickerTop - 4}px;
-        right: 16px;
-        width: ${bubbleTheme.stickerW + 6}px;
-        height: ${bubbleTheme.stickerH + 6}px;
-        background-image: url("${bubbleTheme.sticker}");
+        top: ${mascotCfg.compTop}px;
+        right: ${mascotCfg.compRight}px;
+        width: ${mascotCfg.compW}px;
+        height: ${mascotCfg.compH}px;
+        background-image: url("${mascotCfg.compUrl}");
         background-size: contain;
         background-position: bottom center;
         background-repeat: no-repeat;
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.24));
         z-index: 30;
         pointer-events: none;
       }
-      .surface-composer::after { display: none !important; }
+      .surface-composer::after {
+        ${
+					bubbleTheme.isOrnament && !bubbleTheme.garlandBorder
+						? `content: ""; position: absolute; bottom: 3px; left: 4px; width: 16px; height: 16px; background-image: url("${cornerFiligreeUrl}"); background-size: contain; background-repeat: no-repeat; transform: rotate(180deg); z-index: 25; pointer-events: none; opacity: 0.78;`
+						: "display: none !important;"
+				}
+      }
     `
 			: `
       .surface-composer::before,
       .surface-composer::after { display: none !important; }
+    `;
+
+		const aiStickerCss = mascotCfg.aiUrl
+			? `
+      .agy-shell [data-testid="agent-response"] {
+        position: relative !important;
+        overflow: visible !important;
+        margin-top: ${Math.max(24, Math.abs(mascotCfg.aiTop) - 12)}px !important;
+        padding: 20px 16px 12px 16px !important;
+      }
+      .agy-shell [data-testid="agent-response"]::before {
+        content: "";
+        position: absolute;
+        top: ${mascotCfg.aiTop}px;
+        left: ${mascotCfg.aiLeft}px;
+        width: ${mascotCfg.aiW}px;
+        height: ${mascotCfg.aiH}px;
+        background-image: url("${mascotCfg.aiUrl}");
+        background-size: contain;
+        background-position: bottom left;
+        background-repeat: no-repeat;
+        filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.24));
+        z-index: 25;
+        pointer-events: none;
+      }
+    `
+			: `
+      .agy-shell [data-testid="agent-response"]::before { display: none !important; }
+    `;
+
+		const workingStickerCss = mascotCfg.workUrl
+			? `
+      .agy-shell [data-testid="agent-loading"] {
+        position: relative !important;
+        overflow: visible !important;
+        margin-top: ${Math.max(24, Math.abs(mascotCfg.workTop || 0) - 2)}px !important;
+      }
+      .agy-shell [data-testid="agent-loading"]::before {
+        content: "";
+        position: absolute;
+        top: ${mascotCfg.workTop}px;
+        left: ${mascotCfg.workLeft}px;
+        width: ${mascotCfg.workW}px;
+        height: ${mascotCfg.workH}px;
+        background-image: url("${mascotCfg.workUrl}");
+        background-size: contain;
+        background-position: bottom left;
+        background-repeat: no-repeat;
+        filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.25));
+        z-index: 25;
+        pointer-events: none;
+      }
+    `
+			: `
+      .agy-shell [data-testid="agent-loading"]::before { display: none !important; }
     `;
 
 		const inputCardBg =
@@ -1992,18 +3058,43 @@
       ${headerCss}
 
       .agy-button-custom.border.border-border {
+        ${
+					mainTheme.auroraBorder
+						? `
+        background-color: transparent !important;
+        background-image: linear-gradient(${btnBg}, ${btnBg}), ${mainTheme.frameBg} !important;
+        background-origin: border-box !important;
+        background-clip: padding-box, border-box !important;
+        border: 2px solid transparent !important;
+        box-shadow: 0 0 14px ${mainTheme.glow}, 0 0 26px ${mainTheme.secondaryGlow || mainTheme.glow}, 0 2px 10px rgba(0, 0, 0, 0.38) !important;
+        transition: box-shadow 0.16s ease, filter 0.16s ease !important;
+        `
+						: `
         background: ${btnBg} !important;
         border-color: ${mainTheme.borderColor} !important;
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3) !important;
+        `
+				}
       }
+
+      ${
+				mainTheme.auroraBorder
+					? `
+      .agy-button-custom.border.border-border:hover {
+        filter: brightness(1.12);
+        box-shadow: 0 0 18px ${mainTheme.glow}, 0 0 32px ${mainTheme.secondaryGlow || mainTheme.glow}, 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+      }
+      `
+					: ""
+			}
 
       .agy-user-bubble-frame {
         background: ${bubbleTheme.frameBg} !important;
         border-radius: ${bubbleTheme.isScroll ? "6px" : "14px"} !important;
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 12px ${bubbleTheme.glow} !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 ${bubbleTheme.auroraBorder ? "16px" : "12px"} ${bubbleTheme.glow}${bubbleTheme.auroraBorder ? `, 0 0 26px ${bubbleTheme.secondaryGlow || bubbleTheme.glow}` : ""} !important;
         position: relative !important;
         overflow: visible !important;
-        padding: 1.2px !important;
+        padding: ${bubbleTheme.auroraBorder ? "2px" : "1.2px"} !important;
       }
 
       .agy-user-bubble-frame::after {
@@ -2037,16 +3128,106 @@
       .surface-composer {
         background: ${inputOuterBorder} !important;
         border-radius: 16px !important;
-        padding: 1.5px !important;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 0 16px ${bubbleTheme.glow} !important;
+        padding: ${bubbleTheme.auroraBorder ? "2.2px" : "1.5px"} !important;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.52), 0 0 ${bubbleTheme.auroraBorder ? "18px" : "16px"} ${bubbleTheme.glow}${bubbleTheme.auroraBorder ? `, 0 0 34px ${bubbleTheme.secondaryGlow || bubbleTheme.glow}` : ""} !important;
         position: relative !important;
       }
 
       .surface-composer-card {
         background: ${inputCardBg} !important;
         backdrop-filter: none !important;
-        border-radius: 14.5px !important;
-        border: ${bubbleTheme.innerBorder || "1px solid rgba(255, 255, 255, 0.07)"} !important;
+        border-radius: ${bubbleTheme.auroraBorder ? "14px" : "14.5px"} !important;
+        border: ${bubbleTheme.auroraBorder ? "1px solid rgba(255, 255, 255, 0.14)" : bubbleTheme.innerBorder || "1px solid rgba(255, 255, 255, 0.07)"} !important;
+      }
+
+      .agy-overlay[role="menu"],
+      .agy-overlay[role="listbox"],
+      .agy-overlay.surface-glass {
+        ${
+					mainTheme.auroraBorder
+						? `
+        background-color: transparent !important;
+        background-image: linear-gradient(155deg, rgba(14, 12, 26, 0.95) 0%, rgba(9, 9, 18, 0.97) 100%), ${mainTheme.frameBg} !important;
+        background-origin: border-box !important;
+        background-clip: padding-box, border-box !important;
+        border: 2px solid transparent !important;
+        border-radius: 14px !important;
+        padding: 6px !important;
+        backdrop-filter: none !important;
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.72), 0 0 18px ${mainTheme.glow}, 0 0 34px ${mainTheme.secondaryGlow || mainTheme.glow} !important;
+        `
+						: `
+        background: rgba(${overlayRgb}, 0.95) !important;
+        border: 1px solid ${mainTheme.borderColor} !important;
+        border-radius: 12px !important;
+        backdrop-filter: none !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68), 0 0 16px ${mainTheme.glow} !important;
+        `
+				}
+      }
+
+      .agy-overlay[role="menu"] .overflow-y-auto,
+      .agy-overlay[role="listbox"] .overflow-y-auto {
+        backdrop-filter: none !important;
+      }
+
+      .agy-overlay[role="menu"] .text-muted-foreground.font-medium {
+        color: ${mainTheme.primary} !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.03em;
+      }
+
+      .agy-overlay .agy-overlay-item {
+        border-radius: 8px !important;
+        padding: 4.5px 8px !important;
+        transition: background 0.12s ease, box-shadow 0.12s ease, color 0.12s ease !important;
+      }
+
+      .agy-overlay .agy-overlay-item.text-foreground {
+        background: ${mainTheme.auroraBorder ? "rgba(34, 211, 238, 0.11)" : "rgba(255, 255, 255, 0.07)"} !important;
+        box-shadow: inset 0 0 0 1px ${mainTheme.auroraBorder ? "rgba(251, 191, 36, 0.34)" : mainTheme.borderColor} !important;
+      }
+
+      .agy-overlay .agy-overlay-item[data-highlighted],
+      .agy-overlay .agy-overlay-item:hover,
+      .agy-overlay .agy-overlay-item:focus-visible {
+        background: ${mainTheme.auroraBorder ? "linear-gradient(90deg, rgba(34, 211, 238, 0.24) 0%, rgba(192, 132, 252, 0.22) 60%, rgba(244, 114, 182, 0.15) 100%)" : sidebarHoverBg} !important;
+        color: #ffffff !important;
+        box-shadow: inset 0 0 0 1px ${mainTheme.auroraBorder ? "rgba(34, 211, 238, 0.48)" : mainTheme.borderColor}, 0 0 12px ${mainTheme.glow} !important;
+      }
+
+      .agy-overlay .agy-overlay-item .bg-secondary.rounded-full {
+        background: ${mainTheme.auroraBorder ? "rgba(34, 211, 238, 0.14)" : "rgba(255, 255, 255, 0.09)"} !important;
+        border: 1px solid ${mainTheme.auroraBorder ? "rgba(34, 211, 238, 0.32)" : mainTheme.borderColor} !important;
+        color: #e0f2fe !important;
+        opacity: 1 !important;
+      }
+
+      .agy-overlay [role="separator"] {
+        background: ${mainTheme.auroraBorder ? "linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.5) 25%, rgba(232, 121, 249, 0.5) 75%, transparent 100%)" : mainTheme.borderColor} !important;
+        height: 1px !important;
+        margin: 5px 2px !important;
+      }
+
+      .agy-overlay .agy-overlay-item span.rounded-full.border {
+        ${
+					mainTheme.auroraBorder
+						? `
+        background-color: transparent !important;
+        background-image: linear-gradient(rgba(16, 12, 28, 0.94), rgba(16, 12, 28, 0.94)), ${mainTheme.frameBg} !important;
+        background-origin: border-box !important;
+        background-clip: padding-box, border-box !important;
+        border: 1.5px solid transparent !important;
+        color: #f8fafc !important;
+        font-weight: 600 !important;
+        padding: 2px 10px !important;
+        box-shadow: 0 0 10px ${mainTheme.secondaryGlow || mainTheme.glow} !important;
+        `
+						: `
+        border-color: ${mainTheme.borderColor} !important;
+        background: rgba(255, 255, 255, 0.06) !important;
+        `
+				}
       }
 
       .surface-composer [data-testid="project-selector-trigger"],
@@ -2096,12 +3277,91 @@
 
       ${bubbleStickerCss}
       ${inputStickerCss}
+      ${aiStickerCss}
+      ${workingStickerCss}
+
+      @keyframes agyShinHop {
+        0% { transform: translateY(0) scale(1) rotate(0deg); }
+        35% { transform: translateY(-8px) scale(1.07) rotate(-4deg); }
+        70% { transform: translateY(1px) scale(0.98) rotate(2deg); }
+        100% { transform: translateY(0) scale(1) rotate(0deg); }
+      }
+      @keyframes agySpeechPop {
+        0% { opacity: 0; transform: translateY(6px) scale(0.92); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .surface-composer.agy-mascot-pop::before {
+        animation: agyShinHop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #agy-composer-mascot-hit {
+        position: absolute;
+        top: ${mascotCfg.compTop}px;
+        right: ${mascotCfg.compRight}px;
+        width: ${mascotCfg.compW}px;
+        height: ${mascotCfg.compH}px;
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+        z-index: 36;
+        outline: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #agy-composer-speech {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        right: -2px;
+        width: max-content;
+        max-width: 268px;
+        padding: 8px 13px;
+        border-radius: 14px;
+        background: ${mainTheme.modalBg || "rgba(11, 12, 26, 0.96)"};
+        border: 1.2px solid ${mainTheme.borderColor || "rgba(192, 132, 252, 0.45)"};
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 16px ${mainTheme.glow || "rgba(192, 132, 252, 0.28)"};
+        color: #f8fafc;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        text-align: left;
+        white-space: normal;
+        pointer-events: auto;
+        cursor: pointer;
+        z-index: 42;
+        display: none;
+      }
+      #agy-composer-speech.agy-speech-open {
+        display: block;
+        animation: agySpeechPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      #agy-composer-speech::after {
+        content: "";
+        position: absolute;
+        right: 26px;
+        bottom: -6px;
+        width: 10px;
+        height: 10px;
+        background: ${mainTheme.modalBg || "rgba(11, 12, 26, 0.96)"};
+        border-right: 1.2px solid ${mainTheme.borderColor || "rgba(192, 132, 252, 0.45)"};
+        border-bottom: 1.2px solid ${mainTheme.borderColor || "rgba(192, 132, 252, 0.45)"};
+        transform: rotate(45deg);
+      }
 
       @media (max-width: 640px) {
-        .agy-user-bubble-frame::before,
-        .surface-composer::before {
+        .agy-user-bubble-frame::before {
+          transform: scale(0.78);
+          transform-origin: ${bubbleAlignOrigin};
+        }
+        .surface-composer::before,
+        #agy-composer-mascot-hit {
           transform: scale(0.78);
           transform-origin: bottom right;
+        }
+        .agy-shell [data-testid="agent-response"]::before,
+        .agy-shell [data-testid="agent-loading"]::before {
+          transform: scale(0.78);
+          transform-origin: bottom left;
         }
       }
 
@@ -2128,10 +3388,84 @@
       #agy-custom-theme-sidebar-btn svg {
         color: ${mainTheme.primary} !important;
       }
+
+      ${
+				bubbleTheme.garlandBorder || mainTheme.garlandBorder
+					? `
+      #agy-composer-garland {
+        position: absolute;
+        inset: -14px -11px -7px -11px;
+        pointer-events: none;
+        z-index: 28;
+        overflow: visible;
+      }
+      .agy-garland-top-vine {
+        position: absolute;
+        left: 22px;
+        right: 22px;
+        top: 2px;
+        height: 28px;
+        background-image: url("${bubbleTheme.garlandTop || ""}");
+        background-size: 160px 28px;
+        background-repeat: repeat-x;
+        background-position: left top;
+      }
+      .agy-garland-side-left,
+      .agy-garland-side-right {
+        position: absolute;
+        top: 26px;
+        bottom: 6px;
+        width: 24px;
+        background-image: url("${bubbleTheme.garlandSide || ""}");
+        background-size: 24px 86px;
+        background-repeat: repeat-y;
+        background-position: center top;
+      }
+      .agy-garland-side-left { left: -2px; }
+      .agy-garland-side-right { right: -2px; transform: scaleX(-1); }
+      .agy-garland-left-corner {
+        position: absolute;
+        left: -6px;
+        top: -10px;
+        width: 48px;
+        height: 48px;
+        background-image: url("${bubbleTheme.garlandLeftCorner || ""}");
+        background-size: contain;
+        background-repeat: no-repeat;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+      }
+      .agy-garland-center {
+        position: absolute;
+        left: 50%;
+        top: -8px;
+        width: 112px;
+        height: 42px;
+        transform: translateX(-50%);
+        background-image: url("${bubbleTheme.garlandCenter || ""}");
+        background-size: contain;
+        background-repeat: no-repeat;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+      }
+      .agy-garland-right-hat {
+        position: absolute;
+        right: 84px;
+        top: -6px;
+        width: 42px;
+        height: 36px;
+        background-image: url("${bubbleTheme.garlandRightHat || ""}");
+        background-size: contain;
+        background-repeat: no-repeat;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+      }
+      `
+					: ""
+			}
     `;
 
 		syncLiveStage(st);
 		syncHeroGreeting();
+		syncComposerMascotInteractive(st);
+		syncComposerGarland(st);
 		syncTitleBarOverlay(st);
 		scheduleTitleBarSync(st);
 
@@ -2177,9 +3511,110 @@
 		});
 	}
 
+	function syncComposerMascotInteractive(stOverride) {
+		const st = stOverride || getState();
+		const mainTheme = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY];
+		const bubbleTheme = THEMES[st.bubbleName] || mainTheme;
+		const mascotCfg = resolveMascotConfig(st, bubbleTheme);
+		const isShinActive =
+			st.inputStyle !== "minimal" &&
+			Boolean(mascotCfg.compUrl) &&
+			(st.mascotPack === "shinchan" ||
+				st.bubbleName === "Shinchan Live" ||
+				(Boolean(bubbleTheme.composerSticker) && !mascotCfg.compIsOrnament));
+
+		const composer = document.querySelector(".surface-composer");
+		const existingHit = document.getElementById("agy-composer-mascot-hit");
+		if (!composer || !isShinActive) {
+			if (existingHit) existingHit.remove();
+			return;
+		}
+
+		let hit = existingHit;
+		if (!hit || hit.parentElement !== composer) {
+			if (hit) hit.remove();
+			hit = document.createElement("button");
+			hit.id = "agy-composer-mascot-hit";
+			hit.type = "button";
+			hit.setAttribute("aria-label", "Cu Shin");
+			const bubble = document.createElement("div");
+			bubble.id = "agy-composer-speech";
+			hit.appendChild(bubble);
+			composer.appendChild(hit);
+
+			hit.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				shinQuoteIdx = (shinQuoteIdx + 1) % SHIN_QUOTES.length;
+				bubble.textContent = SHIN_QUOTES[shinQuoteIdx];
+				bubble.classList.remove("agy-speech-open");
+				void bubble.offsetWidth;
+				bubble.classList.add("agy-speech-open");
+
+				composer.classList.remove("agy-mascot-pop");
+				void composer.offsetWidth;
+				composer.classList.add("agy-mascot-pop");
+				clearTimeout(shinHopTimer);
+				shinHopTimer = setTimeout(() => {
+					composer.classList.remove("agy-mascot-pop");
+				}, 460);
+
+				clearTimeout(shinSpeechTimer);
+				shinSpeechTimer = setTimeout(() => {
+					bubble.classList.remove("agy-speech-open");
+				}, 5000);
+			});
+
+			bubble.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				clearTimeout(shinSpeechTimer);
+				bubble.classList.remove("agy-speech-open");
+			});
+		}
+	}
+
+	function syncComposerGarland(stOverride) {
+		const st = stOverride || getState();
+		const mainTheme = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY];
+		const bubbleTheme = THEMES[st.bubbleName] || mainTheme;
+		const active =
+			st.inputStyle !== "minimal" &&
+			Boolean(bubbleTheme.garlandBorder || mainTheme.garlandBorder) &&
+			Boolean(bubbleTheme.garlandTop);
+
+		const composer = document.querySelector(".surface-composer");
+		const existing = document.getElementById("agy-composer-garland");
+		if (!composer || !active) {
+			if (existing) existing.remove();
+			return;
+		}
+		if (existing && existing.parentElement === composer) return;
+		if (existing) existing.remove();
+
+		const el = document.createElement("div");
+		el.id = "agy-composer-garland";
+		el.setAttribute("aria-hidden", "true");
+		el.innerHTML = `
+      <div class="agy-garland-top-vine"></div>
+      <div class="agy-garland-side-left"></div>
+      <div class="agy-garland-side-right"></div>
+      <div class="agy-garland-left-corner"></div>
+      <div class="agy-garland-center"></div>
+      <div class="agy-garland-right-hat"></div>
+    `;
+		composer.appendChild(el);
+	}
+
 	function cleanupRuntime() {
 		clearTitleBarTimers();
 		clearBootTimers();
+		stopBootClip(0.03, false);
+		detachBootUnlock();
+		clearTimeout(shinSpeechTimer);
+		clearTimeout(shinHopTimer);
+		shinSpeechTimer = 0;
+		shinHopTimer = 0;
 		stopParticleEngine();
 		stopBlinkEngine();
 		if (irisRaf) {
@@ -2202,6 +3637,13 @@
 			} catch (e) {}
 			window.__AGY_MODAL_OBSERVER__ = null;
 		}
+		if (window.__AGY_MODEL_OBSERVER__) {
+			try {
+				window.__AGY_MODEL_OBSERVER__.disconnect();
+			} catch (e) {}
+			window.__AGY_MODEL_OBSERVER__ = null;
+		}
+		window.__AGY_MODEL_TRIGGER_EL__ = null;
 		if (window.__AGY_SCROLL_AC__) {
 			try {
 				window.__AGY_SCROLL_AC__.abort();
@@ -2221,6 +3663,8 @@
 			"agy-sketch-veil",
 			"agy-hero-greeting",
 			"agy-boot-overlay",
+			"agy-composer-mascot-hit",
+			"agy-composer-garland",
 		].forEach((id) => {
 			const el = document.getElementById(id);
 			if (el) el.remove();
@@ -2251,6 +3695,8 @@
 	window.__ANTIGRAVITY_OPEN_THEME_MODAL__ = openCustomThemeModal;
 	window.__ANTIGRAVITY_REPLAY_BOOT__ = () => runBootSequence({ force: true });
 	window.__ANTIGRAVITY_TRIGGER_IRIS__ = () => triggerSketchIrisReveal(true);
+	window.__ANTIGRAVITY_TEST_UI_SOUND__ = (kind) =>
+		playUiTone(kind, { force: true });
 
 	function openCustomThemeModal() {
 		let backdrop = document.getElementById("agy-custom-theme-modal-backdrop");
@@ -2362,7 +3808,7 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #cbd5e1;">
               <span>Boot Intro khi mở App</span>
               <select id="agy-boot-mode-sel" style="background: rgba(8, 10, 22, 0.9); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 7px; padding: 6px 8px; font-size: 12px;">
@@ -2379,6 +3825,14 @@
                 <option value="off" ${st.particles === "off" ? "selected" : ""}>Off (Tắt hạt)</option>
               </select>
             </label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #cbd5e1;">
+              <span>Mascot 2 Vị Trí (AI Card + Chat Box)</span>
+              <select id="agy-mascot-pack-sel" style="background: rgba(8, 10, 22, 0.9); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 7px; padding: 6px 8px; font-size: 12px;">
+                <option value="shinchan" ${st.mascotPack === "shinchan" ? "selected" : ""}>Cu Shin HD (Ảnh 3 AI + Ảnh 4 Chat Box)</option>
+                <option value="preset" ${st.mascotPack === "preset" ? "selected" : ""}>Theo Theme Preset</option>
+                <option value="off" ${st.mascotPack === "off" ? "selected" : ""}>Off (Tắt Mascot)</option>
+              </select>
+            </label>
             <div style="display: flex; flex-direction: column; justify-content: center; gap: 5px; font-size: 12px; color: #d4d4d8; padding-top: 12px;">
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
                 <input id="agy-motion-chk" type="checkbox" ${st.motionEnabled ? "checked" : ""} style="accent-color:${mainTheme.primary};" />
@@ -2387,6 +3841,14 @@
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
                 <input id="agy-iris-chk" type="checkbox" ${st.irisEnabled ? "checked" : ""} style="accent-color:${mainTheme.primary};" />
                 Sketch-to-Iris khi đổi Theme
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input id="agy-ui-sound-chk" type="checkbox" ${st.uiSoundEnabled ? "checked" : ""} style="accent-color:${mainTheme.primary};" />
+                Âm thanh UI (Khung chat & Chọn Model)
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input id="agy-boot-sound-chk" type="checkbox" ${st.bootSound ? "checked" : ""} style="accent-color:${mainTheme.primary};" />
+                Âm thanh &amp; Giọng nói Boot Intro
               </label>
             </div>
           </div>
@@ -2481,17 +3943,18 @@
 							.map(([key, item]) => {
 								const isSelected = key === st.inputStyle;
 								const activeBubbleTh = THEMES[st.bubbleName] || mainTheme;
-								const previewStickerStyle = activeBubbleTh.isOrnament
+								const previewMascot = resolveMascotConfig(st, activeBubbleTh);
+								const previewStickerStyle = previewMascot.compIsOrnament
 									? "top: -12px; right: 10px; width: 72px; height: 22px; background-position: center;"
-									: "top: -22px; right: 10px; width: 32px; height: 28px; background-position: bottom center;";
+									: "top: -30px; right: 10px; width: 34px; height: 42px; background-position: bottom center;";
 								const previewInnerBg =
 									key === "glass"
 										? activeBubbleTh.inputGlassBg || "rgba(12, 14, 30, 0.55)"
 										: activeBubbleTh.inputCardBg || "rgba(13, 15, 32, 0.92)";
 								return `
                 <div class="agy-input-card" data-style="${key}" style="border-radius: 12px; border: ${isSelected ? "1.5px solid #f4f4f5" : "1px solid rgba(255, 255, 255, 0.12)"}; background: ${isSelected ? "rgba(42, 28, 74, 0.55)" : "rgba(12, 13, 26, 0.78)"}; padding: 16px 18px; cursor: pointer; display: flex; flex-direction: column; gap: 12px;">
-                  <div class="agy-input-preview-outer" style="position: relative; margin-top: 8px; padding: 1.5px; border-radius: 10px; background: ${key === "double_gold" ? "linear-gradient(135deg, #f59e0b, #fbbf24)" : activeBubbleTh.frameBg};">
-                    <div class="agy-input-preview-sticker" style="position: absolute; ${previewStickerStyle} background-image: url('${activeBubbleTh.sticker || ""}'); background-size: contain; background-repeat: no-repeat; display: ${key !== "minimal" && activeBubbleTh.sticker ? "block" : "none"}; pointer-events: none;"></div>
+                  <div class="agy-input-preview-outer" style="position: relative; margin-top: ${key !== "minimal" && previewMascot.compUrl && !previewMascot.compIsOrnament ? "24px" : "8px"}; padding: 1.5px; border-radius: 10px; background: ${key === "double_gold" ? "linear-gradient(135deg, #f59e0b, #fbbf24)" : activeBubbleTh.frameBg};">
+                    <div class="agy-input-preview-sticker" style="position: absolute; ${previewStickerStyle} background-image: url('${previewMascot.compUrl || ""}'); background-size: contain; background-repeat: no-repeat; display: ${key !== "minimal" && previewMascot.compUrl ? "block" : "none"}; pointer-events: none;"></div>
                     <div class="agy-input-preview-inner" style="background: ${previewInnerBg}; border-radius: 9px; padding: 8px 12px; font-size: 12px; color: #a1a1aa; display: flex; justify-content: space-between; align-items: center;">
                       <span>Ask anything, @ to mention...</span>
                       <span class="agy-input-preview-turbo" style="color: ${activeBubbleTh.primary}; font-size: 11px;">Send →</span>
@@ -2600,6 +4063,13 @@
 			});
 
 		container
+			.querySelector("#agy-mascot-pack-sel")
+			.addEventListener("change", (e) => {
+				applyTheme({ mascotPack: e.target.value });
+				renderThemePanels(container);
+			});
+
+		container
 			.querySelector("#agy-motion-chk")
 			.addEventListener("change", (e) => {
 				applyTheme({
@@ -2611,6 +4081,20 @@
 		container.querySelector("#agy-iris-chk").addEventListener("change", (e) => {
 			applyTheme({ irisEnabled: e.target.checked });
 		});
+
+		container
+			.querySelector("#agy-ui-sound-chk")
+			.addEventListener("change", (e) => {
+				applyTheme({ uiSoundEnabled: e.target.checked });
+				if (e.target.checked) playUiTone("model-select");
+			});
+
+		container
+			.querySelector("#agy-boot-sound-chk")
+			.addEventListener("change", (e) => {
+				applyTheme({ bootSound: e.target.checked });
+				if (!e.target.checked) stopBootClip(0.04, false);
+			});
 
 		container
 			.querySelector("#agy-op-name-inp")
@@ -2646,7 +4130,9 @@
 					STORAGE_BLINK,
 					STORAGE_IRIS,
 					STORAGE_BOOT_MODE,
+					STORAGE_UI_SOUND,
 					STORAGE_HAS_VIDEO,
+					STORAGE_MASCOT,
 				].forEach((k) => localStorage.removeItem(k));
 				applyTheme({
 					themeName: DEFAULT_THEME_KEY,
@@ -2659,6 +4145,8 @@
 					particles: "snow",
 					motionEnabled: true,
 					blinkEnabled: true,
+					uiSoundEnabled: true,
+					mascotPack: "shinchan",
 				});
 				renderThemePanels(container);
 			});
@@ -2914,6 +4402,9 @@
 		hookSidebarScroll();
 		hookShellMetrics();
 		syncHeroGreeting();
+		syncComposerMascotInteractive();
+		syncComposerGarland();
+		syncModelLabelObserver();
 	}
 
 	function scheduleTick() {
@@ -2927,6 +4418,7 @@
 	function mountEngine() {
 		if (!document.body || !document.head) return;
 		window.__AGY_SCROLL_AC__ = new AbortController();
+		hookUiInteractionSounds();
 		window.addEventListener("load", () => scheduleTitleBarSync(), {
 			signal: window.__AGY_SCROLL_AC__.signal,
 		});
@@ -2965,6 +4457,10 @@
 			"agy-custom-theme-settings-btn",
 		);
 		if (staleSettingsBtn) staleSettingsBtn.remove();
+		const staleMascotHit = document.getElementById("agy-composer-mascot-hit");
+		if (staleMascotHit) staleMascotHit.remove();
+		const staleGarland = document.getElementById("agy-composer-garland");
+		if (staleGarland) staleGarland.remove();
 
 		window.__AGY_HOLE_EL__ = null;
 		applyTheme();

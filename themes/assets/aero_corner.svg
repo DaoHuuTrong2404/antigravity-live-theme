@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="aeroCornerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <path d="M2.5 23 L2.5 6.5 Q2.5 2.5 6.5 2.5 L23 2.5" stroke="url(#aeroCornerGrad)" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M7 15 L7 8 Q7 7 8 7 L15 7" stroke="#22d3ee" stroke-opacity="0.48" stroke-width="1" stroke-linecap="round"/>
+  <path d="M6.5 2.2 L10.8 6.5 L6.5 10.8 L2.2 6.5 Z" fill="#060a12" stroke="url(#aeroCornerGrad)" stroke-width="1.2"/>
+  <circle cx="6.5" cy="6.5" r="1.4" fill="#f59e0b"/>
+</svg>
