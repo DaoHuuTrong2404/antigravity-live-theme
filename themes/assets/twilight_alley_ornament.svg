@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 36" fill="none">
+  <defs>
+    <linearGradient id="taDuskArc" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0"/>
+      <stop offset="32%" stop-color="#818cf8" stop-opacity="0.72"/>
+      <stop offset="68%" stop-color="#f472b6" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#fde68a" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="taCrestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="46%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <filter id="taGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="1.35" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Sweeping overhead twilight wire & evening breeze trails -->
+  <path d="M 6 24.5 Q 42 12 82 18" stroke="url(#taDuskArc)" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M 18 28.5 Q 50 16.5 84 21.5" stroke="#f9a8d4" stroke-opacity="0.50" stroke-width="0.85" stroke-dasharray="2.5 3" stroke-linecap="round"/>
+  <!-- Miniature gabled house roofline & warm lit window echo -->
+  <path d="M 28 24.5 L 35 19.5 L 42 24.5" stroke="#fde68a" stroke-opacity="0.78" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="33.6" y="23.2" width="2.8" height="2.8" rx="0.5" fill="#fbbf24" opacity="0.92"/>
+  <!-- Distant twilight cloud puffs -->
+  <path d="M 48 16 Q 53 12 58 15.2 Q 62 12.5 66.5 15.5" stroke="#f9a8d4" stroke-opacity="0.58" stroke-width="1.05" stroke-linecap="round"/>
+  <!-- Secondary evening twinkle -->
+  <path d="M 74 10.5 L 75.3 14.2 L 79 15.5 L 75.3 16.8 L 74 20.5 L 72.7 16.8 L 69 15.5 L 72.7 14.2 Z" fill="#93c5fd" opacity="0.92" filter="url(#taGlow)"/>
+  <!-- Main Twilight Alley Evening Star Crest -->
+  <g filter="url(#taGlow)">
+    <path d="M 97 3.5 L 100.6 13.9 L 111 17.5 L 100.6 21.1 L 97 31.5 L 93.4 21.1 L 83 17.5 L 93.4 13.9 Z" fill="url(#taCrestGrad)" stroke="#fdf2f8" stroke-width="0.85"/>
+    <path d="M 97 8.2 L 99 15.5 L 106.3 17.5 L 99 19.5 L 97 26.8 L 95 19.5 L 87.7 17.5 L 95 15.5 Z" fill="#ffffff" fill-opacity="0.34"/>
+    <circle cx="97" cy="17.5" r="2.1" fill="#312e81" stroke="#fde68a" stroke-width="0.9"/>
+  </g>
+  <!-- Ambient dusk motes -->
+  <circle cx="22" cy="21" r="1.2" fill="#93c5fd" opacity="0.88"/>
+  <circle cx="65" cy="18.2" r="1.2" fill="#f9a8d4" opacity="0.92"/>
+  <circle cx="115.5" cy="10.5" r="1.25" fill="#fde68a" opacity="0.92"/>
+  <circle cx="111.5" cy="26.5" r="1.05" fill="#f472b6" opacity="0.84"/>
+</svg>

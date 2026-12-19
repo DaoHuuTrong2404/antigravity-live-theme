@@ -40,10 +40,23 @@
 | `cardSelectedBg` | rgba string | Yes | Active theme card background inside settings modal |
 | `isOrnament` | boolean | Optional | True when decorative SVG flourishes (`cornerSvg` / `sticker`) are used |
 | `cornerSvg` | string | Optional | Asset path (`"assets/corner.svg"`) or `data:image/svg+xml,...` for corner badges |
-| `sticker` | string | Optional | Asset path (`"assets/ornament.svg"`) or `data:image/svg+xml,...` above composer |
+| `sticker` | string | Optional | Asset path (`"assets/ornament.svg"`) or `data:image/svg+xml,...` above user bubble & composer fallback |
 | `stickerW`, `stickerH` | number | Optional | Rendered px width & height for `sticker` |
-| `stickerTop`, `stickerRight` | number | Optional | Offset px above/right of the composer box |
+| `stickerTop`, `stickerRight` | number | Optional | Offset px above/right of the user bubble / composer box |
+| `aiSticker` | string | Optional | Asset path (`"assets/shin_ai_blush.webp"`) for top-left mascot on `[data-testid="agent-response"]` |
+| `aiStickerW`, `aiStickerH` | number | Optional | Rendered px width & height for `aiSticker` |
+| `aiStickerTop`, `aiStickerLeft` | number | Optional | Offset px above/left of `[data-testid="agent-response"]` |
+| `composerSticker` | string | Optional | Dedicated composer top-right mascot (`"assets/shin_composer_bikini.webp"`); falls back to `sticker` |
+| `composerStickerW`, `composerStickerH` | number | Optional | Rendered px width & height for `composerSticker` |
+| `composerStickerTop`, `composerStickerRight` | number | Optional | Offset px above/right of `.surface-composer` |
 | `wallpaperBlink` | string | Optional | Closed-eyes Live2D blink asset path (`"assets/foo_blink.webp"`) |
+| `bootArt` | string | Optional | Lightweight WebP backdrop path for custom Boot OS themes (`"assets/naruto_boot_2k.webp"`) |
+| `bootVideo` | string | Optional | One-shot MP4/WebM intro background video (`"assets/naruto_boot_intro.mp4"`), destroyed & freed on boot exit |
+| `bootProfile` | string | Optional | Optional boot intro profile (`"konoha"` for 4-stage Konohagakure seal boot) |
+| `composerMascot` | string | Optional | Center-perched or walking sprite strip above `.surface-composer` (`"assets/naruto_walk_strip.webp"`) |
+| `composerMascotWalk` | boolean | Optional | True to animate horizontal GPU patrol + direction flip along `.surface-composer` |
+| `composerMascotFrames` | number | Optional | Horizontal frame count inside sprite strip (`4`) |
+| `composerMascotW`, `composerMascotH`, `composerMascotTop` | number | Optional | Rendered px dimensions & top offset for `composerMascot` |
 | `particles` | `"snow"` \| `"stars"` \| `"off"` | Optional | 60fps canvas particle preset (`"snow"`, `"stars"`, or `"off"`) |
 | `motionBreathing` | boolean | Optional | Subtle GPU Ken-Burns float motion on wallpaper |
 | `irisOrigin` | string | Optional | Focal point (`"55% 42%"`) for Sobel Sketch-to-Iris reveal |

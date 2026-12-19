@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 36" fill="none">
+  <defs>
+    <linearGradient id="gkArcGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#f43f5e" stop-opacity="0.74"/>
+      <stop offset="68%" stop-color="#fbbf24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="gkCrestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <filter id="gkGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="1.35" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Sweeping kintsugi gold-leaf & crimson ribbon trails -->
+  <path d="M 6 24.5 Q 42 12 82 18" stroke="url(#gkArcGrad)" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M 18 28.5 Q 50 16.5 84 21.5" stroke="#fde68a" stroke-opacity="0.52" stroke-width="0.85" stroke-dasharray="2.5 3" stroke-linecap="round"/>
+  <!-- Klimt mosaic gold squares -->
+  <rect x="26" y="21.5" width="3" height="3" rx="0.5" fill="#fbbf24" opacity="0.90"/>
+  <rect x="30.5" y="19.5" width="2.4" height="2.4" rx="0.4" fill="#fb7185" opacity="0.86"/>
+  <rect x="34.2" y="22.8" width="2.2" height="2.2" rx="0.4" fill="#fef08a" opacity="0.84"/>
+  <!-- Glass memory orb accents -->
+  <circle cx="52" cy="15.2" r="2.6" fill="#0f172a" fill-opacity="0.55" stroke="#fde68a" stroke-width="0.9"/>
+  <circle cx="51.2" cy="14.4" r="0.8" fill="#fef9c3" opacity="0.92"/>
+  <circle cx="62" cy="12.6" r="1.9" fill="#0f172a" fill-opacity="0.50" stroke="#fb7185" stroke-width="0.8"/>
+  <!-- Secondary gleam -->
+  <path d="M 74 10.5 L 75.3 14.2 L 79 15.5 L 75.3 16.8 L 74 20.5 L 72.7 16.8 L 69 15.5 L 72.7 14.2 Z" fill="#fda4af" opacity="0.92" filter="url(#gkGlow)"/>
+  <!-- Main Gilded Kintsugi Star Crest -->
+  <g filter="url(#gkGlow)">
+    <path d="M 97 3.5 L 100.6 13.9 L 111 17.5 L 100.6 21.1 L 97 31.5 L 93.4 21.1 L 83 17.5 L 93.4 13.9 Z" fill="url(#gkCrestGrad)" stroke="#fef9c3" stroke-width="0.85"/>
+    <path d="M 97 8.2 L 99 15.5 L 106.3 17.5 L 99 19.5 L 97 26.8 L 95 19.5 L 87.7 17.5 L 95 15.5 Z" fill="#ffffff" fill-opacity="0.34"/>
+    <circle cx="97" cy="17.5" r="2.1" fill="#881337" stroke="#fef08a" stroke-width="0.9"/>
+  </g>
+  <!-- Ambient gold & ruby motes -->
+  <circle cx="20" cy="21" r="1.2" fill="#fb7185" opacity="0.88"/>
+  <circle cx="67" cy="18.8" r="1.2" fill="#fde68a" opacity="0.92"/>
+  <circle cx="115.5" cy="10.5" r="1.25" fill="#fef08a" opacity="0.92"/>
+  <circle cx="111.5" cy="26.5" r="1.05" fill="#fb7185" opacity="0.84"/>
+</svg>
